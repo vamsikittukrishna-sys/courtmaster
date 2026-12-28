@@ -161,9 +161,15 @@
         <h2 style="color:#d4af37;">👑 Franchise Setup</h2>
         <input type="text" id="fran-league-name" placeholder="League Name (e.g. Premier League 2026)">
         
-        <div style="margin-top:15px;">
-            <label style="font-weight:bold; color:#555;">Number of Franchises:</label>
-            <input type="number" id="fran-team-count" value="4" min="2" max="16" onchange="renderFranchiseInputs()" style="width: 150px; margin: 0;">
+                <div style="display:flex; gap:10px; margin-top:15px;">
+            <div style="flex:1;">
+                <label style="font-weight:bold; color:#555; font-size:0.85em;">Number of Franchises:</label>
+                <input type="number" id="fran-team-count" value="4" min="2" max="16" onchange="renderFranchiseInputs()">
+            </div>
+            <div style="flex:1;">
+                <label style="font-weight:bold; color:#555; font-size:0.85em;">Purse per Franchise (₹):</label>
+                <input type="number" id="fran-budget" value="10000" min="1000" step="500">
+            </div>
         </div>
 
         <div id="franchise-name-inputs" style="margin-top:15px; background:#f8f9fa; padding:15px; border-radius:8px; border:1px solid #ccc;">
@@ -635,13 +641,14 @@
         if (aPin && !/^\d{4}$/.test(aPin)) return alert("Error: Director PIN must be exactly 4 digits.");
         if (!aPin) aPin = "0000";
 
-        let count = parseInt(document.getElementById('fran-team-count').value);
+                let count = parseInt(document.getElementById('fran-team-count').value);
+        let purse = parseInt(document.getElementById('fran-budget').value) || AUCTION_CONFIG.budget;
         auctionState.franchises = [];
         for(let i=0; i<count; i++) {
             let fName = document.getElementById(`fran-name-${i}`).value.trim() || `Franchise ${i+1}`;
             auctionState.franchises.push({
                 name: fName,
-                budget: AUCTION_CONFIG.budget,
+                budget: purse,
                 roster: [],
                 counts: { 'Gladiator': 0, 'Spartan': 0, 'Centurion': 0 }
             });
@@ -670,8 +677,8 @@
             // Skip header row (i=1 to end)
             for(let i=1; i<lines.length; i++) {
                 if(!lines[i].trim()) continue;
-                // Basic CSV split
-                let cols = lines[i].split(',').map(c => c.trim());
+                                // Quote-safe CSV split
+                let cols = lines[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/^"|"$/g, '').trim());
                 if(cols.length >= 6) {
                     auctionState.players.push({
                         name: cols[0],
