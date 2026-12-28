@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CourtMaster Live — Fixtures &amp; Standings</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#1a73e8">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest-viewer.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #e3f2fd;
+            color: #1f2937;
+            margin: 0;
+            padding: 14px;
+            min-height: 100vh;
+            overflow-x: hidden;
+            overscroll-behavior-y: none;
+        }
+        #bg-emoji {
+            position: fixed;
+            bottom: -5vh;
+            right: -5vw;
+            font-size: 35vh;
+            opacity: 0.12;
+            z-index: 0;
+            pointer-events: none;
+            user-select: none;
+            line-height: 1;
+        }
+        .shell {
+            max-width: 820px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 10;
+        }
+        .header-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            border-radius: 14px;
+            padding: 18px 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 12px;
+        }
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .brand-tag {
+            display: inline-block;
+            font-size: 0.72em;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #1a73e8;
+            background: #e3f2fd;
+            padding: 3px 8px;
+            border-radius: 999px;
+            margin-bottom: 6px;
+        }
+        h1 {
+            margin: 0;
+            font-size: 1.45em;
+            line-height: 1.25;
+            color: #0f172a;
+        }
+        .meta-line {
+            margin: 6px 0 0 0;
+            font-size: 0.82em;
+            color: #64748b;
+        }
+        .refresh-btn {
+            background: #1a73e8;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 0.88em;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            transition: opacity 0.2s, transform 0.15s;
+        }
+        .refresh-btn:active { transform: scale(0.97); }
+        .refresh-btn:disabled { opacity: 0.65; cursor: wait; }
+
+        .status-banner {
+            margin-top: 10px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.82em;
+            display: none;
+        }
+        .status-banner.warn {
+            display: block;
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+        }
+        .status-banner.error {
+            display: block;
+            background: #fdecea;
+            color: #b71c1c;
+            border: 1px solid #f5c6cb;
+        }
+
+        /* Optional live match snapshot */
+        .live-card {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #fff;
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.2);
+        }
+        .live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.72em;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #fde047;
+            margin-bottom: 10px;
+        }
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ef4444;
+            display: inline-block;
+            animation: blink 1.4s infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        .live-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .live-team {
+            flex: 1;
+            min-width: 0;
+            text-align: center;
+        }
+        .live-team-name {
+            font-size: 0.9em;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            display: inline-block;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+        }
+        .live-score {
+            font-size: 2.2em;
+            font-weight: 800;
+            line-height: 1;
+        }
+        .live-sets {
+            font-size: 0.75em;
+            color: #cbd5e1;
+            margin-top: 4px;
+        }
+        .live-vs {
+            font-size: 0.8em;
+            font-weight: 700;
+            color: #94a3b8;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 6px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            margin-bottom: 12px;
+            position: sticky;
+            top: 8px;
+            z-index: 20;
+        }
+        .tab-btn {
+            border: none;
+            background: transparent;
+            color: #475569;
+            padding: 10px 6px;
+            border-radius: 8px;
+            font-size: 0.85em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+        .tab-btn.active {
+            background: #1a73e8;
+            color: #fff;
+        }
+
+        .panel {
+            display: none;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+        .panel.active { display: block; }
+        .section-title {
+            margin: 0 0 10px 0;
+            font-size: 1.02em;
+            color: #1a73e8;
+            padding-bottom: 6px;
+            border-bottom: 2px solid #e3f2fd;
+        }
+        .section-spacer { margin-top: 22px; }
+
+        /* Fixture cards */
+        .fixture-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .fixture-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px 14px;
+            background: #fff;
+        }
+        .fixture-card.playoff {
+            border-color: #d4af37;
+            background: #fffdf5;
+        }
+        .fixture-card.done {
+            background: #f8fafc;
+        }
+        .fixture-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 0.78em;
+            color: #64748b;
+            font-weight: 700;
+        }
+        .fixture-badge {
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #e3f2fd;
+            color: #0d47a1;
+        }
+        .fixture-badge.playoff {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .fixture-badge.done {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .fixture-matchup {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 0.96em;
+        }
+        .fixture-team {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex: 1;
+            min-width: 0;
+        }
+        .fixture-team.right {
+            justify-content: flex-end;
+            text-align: right;
+        }
+        .team-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            border: 1px solid rgba(0, 0, 0, 0.15);
+        }
+        .winner-name { color: #15803d; }
+        .fixture-vs {
+            font-size: 0.75em;
+            font-weight: 700;
+            color: #94a3b8;
+            flex-shrink: 0;
+        }
+        .fixture-footer {
+            margin-top: 6px;
+            font-size: 0.78em;
+            color: #15803d;
+            font-weight: 700;
+        }
+
+        /* Filters */
+        .filter-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .filter-row input, .filter-row select {
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #fff;
+            flex: 1;
+            min-width: 140px;
+        }
+        .chip-row {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .chip {
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #475569;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.8em;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .chip.active {
+            background: #1a73e8;
+            border-color: #1a73e8;
+            color: #fff;
+        }
+
+        /* Tables */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.86em;
+            white-space: nowrap;
+        }
+        th, td {
+            padding: 10px 11px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+            vertical-align: middle;
+        }
+        tr:last-child td { border-bottom: none; }
+        th {
+            background: #f8fafc;
+            font-weight: 700;
+            color: #334155;
+            user-select: none;
+        }
+        th.sortable { cursor: pointer; }
+        th.sortable:hover { background: #eff6ff; color: #1a73e8; }
+        th.sorted { color: #1a73e8; }
+        .win-pt { color: #15803d; font-weight: 700; }
+        .lose-pt { color: #b91c1c; font-weight: 700; }
+        .rank-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            font-size: 0.8em;
+            font-weight: 800;
+            background: #e2e8f0;
+            color: #334155;
+        }
+        .rank-1 { background: #d4af37; color: #fff; }
+        .rank-2 { background: #94a3b8; color: #fff; }
+        .rank-3 { background: #b45309; color: #fff; }
+        .team-cell {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+        }
+        .legend {
+            margin-top: 10px;
+            font-size: 0.78em;
+            color: #64748b;
+            line-height: 1.45;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 28px 16px;
+            color: #64748b;
+            font-size: 0.92em;
+        }
+        .footer {
+            text-align: center;
+            margin: 16px 0 8px 0;
+            font-size: 0.76em;
+            color: #64748b;
+        }
+
+        @media (max-width: 520px) {
+            body { padding: 10px; }
+            .header-card, .panel { padding: 14px; }
+            .tab-btn { font-size: 0.78em; padding: 9px 4px; }
+            .fixture-matchup { font-size: 0.88em; }
+            th, td { padding: 8px 9px; font-size: 0.82em; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="bg-emoji">🏐</div>
+
+    <div class="shell">
+        <div class="header-card">
+            <div class="header-top">
+                <div style="min-width:0; flex:1;">
+                    <span class="brand-tag">🏐 CourtMaster Live • Read-Only</span>
+                    <h1 id="tourney-title">Loading Tournament...</h1>
+                    <p class="meta-line" id="last-updated">Fetching latest data...</p>
+                </div>
+                <button class="refresh-btn" id="btn-refresh" onclick="loadData(true)">↻ Refresh</button>
+            </div>
+            <div id="status-banner" class="status-banner"></div>
+        </div>
+
+        <div id="live-match-container"></div>
+
+        <div class="tabs" role="tablist">
+            <button class="tab-btn active" id="tab-fixtures" onclick="switchTab('fixtures')">Fixtures</button>
+            <button class="tab-btn" id="tab-standings" onclick="switchTab('standings')">Standings</button>
+            <button class="tab-btn" id="tab-players" onclick="switchTab('players')">Players</button>
+            <button class="tab-btn" id="tab-results" onclick="switchTab('results')">Results</button>
+        </div>
+
+        <!-- FIXTURES TAB -->
+        <section class="panel active" id="panel-fixtures">
+            <div class="chip-row">
+                <button class="chip active" id="chip-all" onclick="setFixtureFilter('all')">All</button>
+                <button class="chip" id="chip-upcoming" onclick="setFixtureFilter('upcoming')">Upcoming</button>
+                <button class="chip" id="chip-done" onclick="setFixtureFilter('done')">Completed</button>
+            </div>
+            <div id="fixtures-content"><div class="empty-state">Loading fixtures...</div></div>
+        </section>
+
+        <!-- STANDINGS TAB -->
+        <section class="panel" id="panel-standings">
+            <h2 class="section-title">Team Standings (FIVB)</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Team</th>
+                            <th>W</th>
+                            <th>Pts</th>
+                            <th>Sets</th>
+                            <th>Set Ratio</th>
+                            <th>Pts W–L</th>
+                            <th>Pt Ratio</th>
+                        </tr>
+                    </thead>
+                    <tbody id="standings-body"><tr><td colspan="8" class="empty-state">Loading standings...</td></tr></tbody>
+                </table>
+            </div>
+            <p class="legend">Ranking order: Wins → Match Points → Set Ratio → Point Ratio → Head-to-Head.</p>
+        </section>
+
+        <!-- PLAYER STATS TAB -->
+        <section class="panel" id="panel-players">
+            <h2 class="section-title">Player Leaderboard</h2>
+            <div class="filter-row">
+                <input type="search" id="player-search" placeholder="Search player name..." oninput="renderPlayers()">
+                <select id="player-team-filter" onchange="renderPlayers()">
+                    <option value="">All Teams</option>
+                </select>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Player</th>
+                            <th>Team</th>
+                            <th class="sortable sorted" id="sort-won" onclick="setPlayerSort('won')">Total ↓</th>
+                            <th class="sortable" id="sort-kills" onclick="setPlayerSort('kills')">Kills</th>
+                            <th class="sortable" id="sort-blocks" onclick="setPlayerSort('blocks')">Blocks</th>
+                            <th class="sortable" id="sort-aces" onclick="setPlayerSort('aces')">Aces</th>
+                            <th class="sortable" id="sort-errors" onclick="setPlayerSort('errors')">Errors</th>
+                        </tr>
+                    </thead>
+                    <tbody id="players-body"><tr><td colspan="8" class="empty-state">Loading player stats...</td></tr></tbody>
+                </table>
+            </div>
+            <p class="legend" id="players-count"></p>
+        </section>
+
+        <!-- SET RESULTS LOG TAB -->
+        <section class="panel" id="panel-results">
+            <h2 class="section-title">Completed Sets Log</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Matchup</th>
+                            <th>Score</th>
+                            <th>Winner</th>
+                            <th>Duration</th>
+                        </tr>
+                    </thead>
+                    <tbody id="results-body"><tr><td colspan="4" class="empty-state">Loading results...</td></tr></tbody>
+                </table>
+            </div>
+            <p class="legend">Showing most recent completed sets first.</p>
+        </section>
+
+        <p class="footer">CourtMaster Pro • Read-only spectator view</p>
+    </div>
+
+<script>
+    const SNAPSHOT_CACHE_KEY = 'cmp_viewer_last_snapshot_v1';
+
+    let tournament = null;
+    let fixtureFilter = 'all';
+    let playerSortKey = 'won';
+    let playerSortAsc = false;
+
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function formatTimestamp(iso) {
+        if (!iso) return 'Unknown update time';
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return 'Unknown update time';
+        return 'Updated: ' + d.toLocaleDateString('en-IN', {
+            weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+        }) + ' at ' + d.toLocaleTimeString('en-IN', {
+            hour: 'numeric', minute: '2-digit'
+        });
+    }
+
+    function showBanner(msg, type) {
+        const el = document.getElementById('status-banner');
+        if (!msg) {
+            el.className = 'status-banner';
+            el.textContent = '';
+            return;
+        }
+        el.className = `status-banner ${type}`;
+        el.textContent = msg;
+    }
+
+    function switchTab(name) {
+        ['fixtures', 'standings', 'players', 'results'].forEach(t => {
+            document.getElementById(`tab-${t}`).classList.toggle('active', t === name);
+            document.getElementById(`panel-${t}`).classList.toggle('active', t === name);
+        });
+    }
+
+    function setFixtureFilter(mode) {
+        fixtureFilter = mode;
+        ['all', 'upcoming', 'done'].forEach(m => {
+            document.getElementById(`chip-${m}`).classList.toggle('active', m === mode);
+        });
+        renderFixtures();
+    }
+
+    function setPlayerSort(key) {
+        if (playerSortKey === key) {
+            playerSortAsc = !playerSortAsc;
+        } else {
+            playerSortKey = key;
+            playerSortAsc = false;
+        }
+        renderPlayers();
+    }
+
+    function getSortedTeams(data) {
+        const teams = Array.isArray(data.teams) ? data.teams : [];
+        const fixtures = Array.isArray(data.fixtures) ? data.fixtures : [];
+
+        return teams.map((t, index) => {
+            const sW = Number(t.setsWon || 0);
+            const sL = Number(t.setsLost || 0);
+            const pW = Number(t.rallyPointsWon || 0);
+            const pL = Number(t.rallyPointsLost || 0);
+            return {
+                ...t,
+                originalIndex: index,
+                wins: Number(t.wins || 0),
+                points: Number(t.points || 0),
+                setsWon: sW,
+                setsLost: sL,
+                rallyPointsWon: pW,
+                rallyPointsLost: pL,
+                setRatio: sL === 0 ? (sW > 0 ? 999 : 0) : (sW / sL),
+                ptRatio: pL === 0 ? (pW > 0 ? 999 : 0) : (pW / pL)
+            };
+        }).sort((a, b) => {
+            if (b.wins !== a.wins) return b.wins - a.wins;
+            if (b.points !== a.points) return b.points - a.points;
+            if (b.setRatio !== a.setRatio) return b.setRatio - a.setRatio;
+            if (b.ptRatio !== a.ptRatio) return b.ptRatio - a.ptRatio;
+
+            const h2h = fixtures.find(f =>
+                f.done && f.type !== 'Practice' &&
+                ((Number(f.t1) === a.originalIndex && Number(f.t2) === b.originalIndex) ||
+                 (Number(f.t1) === b.originalIndex && Number(f.t2) === a.originalIndex))
+            );
+            if (h2h && h2h.winnerIdx !== undefined) {
+                return Number(h2h.winnerIdx) === a.originalIndex ? -1 : 1;
+            }
+            return 0;
+        });
+    }
+
+    function renderLiveMatch() {
+        const container = document.getElementById('live-match-container');
+        if (!tournament || !tournament.liveMatch) {
+            container.innerHTML = '';
+            return;
+        }
+        const lm = tournament.liveMatch;
+        const t1 = tournament.teams[lm.t1Idx];
+        const t2 = tournament.teams[lm.t2Idx];
+        if (!t1 || !t2) {
+            container.innerHTML = '';
+            return;
+        }
+        const c1 = (lm.colors && lm.colors.t1) || t1.color || '#1a73e8';
+        const c2 = (lm.colors && lm.colors.t2) || t2.color || '#d69e2e';
+        const statusText = lm.isPaused ? 'Match Paused (Snapshot)' : 'Live Score Snapshot';
+
+        container.innerHTML = `
+            <div class="live-card">
+                <div class="live-pill"><span class="live-dot"></span> ${statusText}</div>
+                <div class="live-row">
+                    <div class="live-team">
+                        <div class="live-team-name" style="background:${escapeHtml(c1)};">${escapeHtml(t1.name)}</div>
+                        <div class="live-score">${Number(lm.score && lm.score.t1 || 0)}</div>
+                        <div class="live-sets">Sets: ${Number(lm.sets && lm.sets.t1 || 0)}</div>
+                    </div>
+                    <div class="live-vs">VS</div>
+                    <div class="live-team">
+                        <div class="live-team-name" style="background:${escapeHtml(c2)};">${escapeHtml(t2.name)}</div>
+                        <div class="live-score">${Number(lm.score && lm.score.t2 || 0)}</div>
+                        <div class="live-sets">Sets: ${Number(lm.sets && lm.sets.t2 || 0)}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderFixtureGroup(title, items, teams) {
+        if (!items.length) return '';
+        const cards = items.map(item => {
+            const f = item.fixture;
+            const t1 = teams[f.t1] || { name: 'TBD', color: '#94a3b8' };
+            const t2 = teams[f.t2] || { name: 'TBD', color: '#94a3b8' };
+            const isPlayoff = f.type !== 'Practice' && f.type !== 'Pool Play';
+            const badgeClass = f.done ? 'done' : (isPlayoff ? 'playoff' : '');
+            const cardClass = `fixture-card ${isPlayoff ? 'playoff' : ''} ${f.done ? 'done' : ''}`;
+            const statusText = f.done ? 'Played ✅' : (f.scheduledTime ? f.scheduledTime : 'Time TBD');
+            const wIdx = f.winnerIdx !== undefined ? Number(f.winnerIdx) : null;
+            const t1Won = f.done && wIdx === Number(f.t1);
+            const t2Won = f.done && wIdx === Number(f.t2);
+            const winnerBanner = (f.done && wIdx !== null && teams[wIdx])
+                ? `<div class="fixture-footer">Winner: ${escapeHtml(teams[wIdx].name)}</div>`
+                : '';
+
+            return `
+                <div class="${cardClass}">
+                    <div class="fixture-top">
+                        <span class="fixture-badge ${badgeClass}">${escapeHtml(item.label)}</span>
+                        <span>${escapeHtml(statusText)}</span>
+                    </div>
+                    <div class="fixture-matchup">
+                        <span class="fixture-team ${t1Won ? 'winner-name' : ''}">
+                            <span class="team-dot" style="background:${escapeHtml(t1.color || '#1a73e8')};"></span>
+                            <span>${escapeHtml(t1.name)}</span>
+                        </span>
+                        <span class="fixture-vs">VS</span>
+                        <span class="fixture-team right ${t2Won ? 'winner-name' : ''}">
+                            <span>${escapeHtml(t2.name)}</span>
+                            <span class="team-dot" style="background:${escapeHtml(t2.color || '#d69e2e')};"></span>
+                        </span>
+                    </div>
+                    ${winnerBanner}
+                </div>
+            `;
+        }).join('');
+
+        return `
+            <h2 class="section-title section-spacer">${escapeHtml(title)}</h2>
+            <div class="fixture-list">${cards}</div>
+        `;
+    }
+
+    function renderFixtures() {
+        const el = document.getElementById('fixtures-content');
+        if (!tournament || !Array.isArray(tournament.fixtures) || tournament.fixtures.length === 0) {
+            el.innerHTML = '<div class="empty-state">No fixtures published yet.</div>';
+            return;
+        }
+
+        const teams = tournament.teams || [];
+        const playoffs = [];
+        const pool = [];
+        const practice = [];
+        let poolNum = 1;
+
+        tournament.fixtures.forEach(f => {
+            const matchFilter =
+                fixtureFilter === 'all' ||
+                (fixtureFilter === 'done' && f.done) ||
+                (fixtureFilter === 'upcoming' && !f.done);
+
+            let label = f.type;
+            if (f.type === 'Pool Play') label = `Match ${poolNum++}`;
+            else if (f.type === 'Practice') label = 'Practice';
+
+            if (!matchFilter) return;
+
+            if (f.type === 'Practice') practice.push({ fixture: f, label });
+            else if (f.type === 'Pool Play') pool.push({ fixture: f, label });
+            else playoffs.push({ fixture: f, label });
+        });
+
+        let html = '';
+        html += renderFixtureGroup('Playoffs', playoffs, teams);
+        html += renderFixtureGroup('Official Fixtures', pool, teams);
+        html += renderFixtureGroup('Practice Matches', practice, teams);
+
+        // Trim extra top margin on the very first heading
+        html = html.replace('section-title section-spacer', 'section-title');
+        el.innerHTML = html || '<div class="empty-state">No fixtures match this filter.</div>';
+    }
+
+    function renderStandings() {
+        const body = document.getElementById('standings-body');
+        if (!tournament || !Array.isArray(tournament.teams) || tournament.teams.length === 0) {
+            body.innerHTML = '<tr><td colspan="8" class="empty-state">No team standings published yet.</td></tr>';
+            return;
+        }
+        const sorted = getSortedTeams(tournament);
+        body.innerHTML = sorted.map((t, idx) => {
+            const rank = idx + 1;
+            const rankCls = rank <= 3 ? `rank-pill rank-${rank}` : 'rank-pill';
+            return `
+                <tr>
+                    <td><span class="${rankCls}">${rank}</span></td>
+                    <td>
+                        <span class="team-cell">
+                            <span class="team-dot" style="background:${escapeHtml(t.color || '#1a73e8')};"></span>
+                            <span>${escapeHtml(t.name)}</span>
+                        </span>
+                    </td>
+                    <td>${t.wins}</td>
+                    <td><strong>${t.points}</strong></td>
+                    <td>${t.setsWon}–${t.setsLost}</td>
+                    <td>${t.setRatio === 999 ? 'MAX' : t.setRatio.toFixed(2)}</td>
+                    <td>${t.rallyPointsWon}–${t.rallyPointsLost}</td>
+                    <td>${t.ptRatio === 999 ? 'MAX' : t.ptRatio.toFixed(2)}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function populateTeamFilter() {
+        const sel = document.getElementById('player-team-filter');
+        const prev = sel.value;
+        const teams = (tournament && tournament.teams) || [];
+        sel.innerHTML = '<option value="">All Teams</option>' +
+            teams.map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`).join('');
+        if (teams.some(t => t.name === prev)) sel.value = prev;
+    }
+
+    function renderPlayers() {
+        const body = document.getElementById('players-body');
+        const countEl = document.getElementById('players-count');
+
+        const headers = {
+            won: 'Total',
+            kills: 'Kills',
+            blocks: 'Blocks',
+            aces: 'Aces',
+            errors: 'Errors'
+        };
+        Object.keys(headers).forEach(k => {
+            const th = document.getElementById(`sort-${k}`);
+            if (k === playerSortKey) {
+                th.classList.add('sorted');
+                th.textContent = `${headers[k]} ${playerSortAsc ? '↑' : '↓'}`;
+            } else {
+                th.classList.remove('sorted');
+                th.textContent = headers[k];
+            }
+        });
+
+        if (!tournament || !Array.isArray(tournament.teams)) {
+            body.innerHTML = '<tr><td colspan="8" class="empty-state">No player stats published yet.</td></tr>';
+            countEl.textContent = '';
+            return;
+        }
+
+        const q = document.getElementById('player-search').value.trim().toLowerCase();
+        const teamFilter = document.getElementById('player-team-filter').value;
+
+        let players = [];
+        tournament.teams.forEach(t => {
+            (t.roster || []).forEach(p => {
+                players.push({
+                    name: p.name,
+                    team: t.name,
+                    color: t.color || '#1a73e8',
+                    won: Number(p.won || 0),
+                    kills: Number(p.kills || 0),
+                    blocks: Number(p.blocks || 0),
+                    aces: Number(p.aces || 0),
+                    errors: Number(p.errors || 0)
+                });
+            });
+        });
+
+        if (teamFilter) players = players.filter(p => p.team === teamFilter);
+        if (q) players = players.filter(p => String(p.name).toLowerCase().includes(q));
+
+        players.sort((a, b) => {
+            const diff = a[playerSortKey] - b[playerSortKey];
+            if (diff !== 0) return playerSortAsc ? diff : -diff;
+            return b.won - a.won || String(a.name).localeCompare(String(b.name));
+        });
+
+        if (!players.length) {
+            body.innerHTML = '<tr><td colspan="8" class="empty-state">No players match your filter.</td></tr>';
+            countEl.textContent = '';
+            return;
+        }
+
+        body.innerHTML = players.map((p, idx) => `
+            <tr>
+                <td>${idx + 1}</td>
+                <td><strong>${escapeHtml(p.name)}</strong></td>
+                <td>
+                    <span class="team-cell" style="font-weight:600; font-size:0.9em;">
+                        <span class="team-dot" style="background:${escapeHtml(p.color)};"></span>
+                        <span>${escapeHtml(p.team)}</span>
+                    </span>
+                </td>
+                <td class="win-pt">${p.won}</td>
+                <td>${p.kills}</td>
+                <td>${p.blocks}</td>
+                <td>${p.aces}</td>
+                <td class="lose-pt">${p.errors}</td>
+            </tr>
+        `).join('');
+
+        countEl.textContent = `Showing ${players.length} player${players.length === 1 ? '' : 's'}. Tap column headers to sort.`;
+    }
+
+    function renderResults() {
+        const body = document.getElementById('results-body');
+        const log = (tournament && Array.isArray(tournament.log)) ? [...tournament.log].reverse() : [];
+        if (!log.length) {
+            body.innerHTML = '<tr><td colspan="4" class="empty-state">No completed sets yet.</td></tr>';
+            return;
+        }
+        body.innerHTML = log.map(l => `
+            <tr>
+                <td>${escapeHtml(l.m)}</td>
+                <td><strong>${escapeHtml(l.s)}</strong></td>
+                <td class="win-pt">${escapeHtml(l.w)}</td>
+                <td>${escapeHtml(l.t)}</td>
+            </tr>
+        `).join('');
+    }
+
+    function renderAll() {
+        if (!tournament) return;
+        document.getElementById('tourney-title').textContent = tournament.name || 'Tournament';
+        document.title = `${tournament.name || 'CourtMaster'} — Live Standings`;
+        document.getElementById('last-updated').textContent = formatTimestamp(tournament.lastUpdated);
+        populateTeamFilter();
+        renderLiveMatch();
+        renderFixtures();
+        renderStandings();
+        renderPlayers();
+        renderResults();
+    }
+
+    async function loadData(isManual) {
+        const btn = document.getElementById('btn-refresh');
+        btn.disabled = true;
+        btn.textContent = '↻ Loading...';
+        if (isManual) showBanner('', '');
+
+        try {
+            const res = await fetch(`./data.json?t=${Date.now()}`, { cache: 'no-store' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            if (!data || !Array.isArray(data.teams)) throw new Error('Invalid data format');
+            tournament = data;
+            try { localStorage.setItem(SNAPSHOT_CACHE_KEY, JSON.stringify(data)); } catch (e) {}
+            showBanner('', '');
+            renderAll();
+        } catch (err) {
+            let fallback = tournament;
+            if (!fallback) {
+                try {
+                    const cached = localStorage.getItem(SNAPSHOT_CACHE_KEY);
+                    if (cached) fallback = JSON.parse(cached);
+                } catch (e) {}
+            }
+            if (fallback) {
+                tournament = fallback;
+                renderAll();
+                showBanner('Offline or unable to reach latest data — showing last saved snapshot.', 'warn');
+            } else {
+                document.getElementById('tourney-title').textContent = 'No Tournament Published Yet';
+                document.getElementById('last-updated').textContent = 'Waiting for organizer to upload data.json';
+                document.getElementById('fixtures-content').innerHTML =
+                    '<div class="empty-state">No tournament data found yet. Check back once the organizer publishes <strong>data.json</strong>.</div>';
+                document.getElementById('standings-body').innerHTML =
+                    '<tr><td colspan="8" class="empty-state">No standings yet.</td></tr>';
+                document.getElementById('players-body').innerHTML =
+                    '<tr><td colspan="8" class="empty-state">No player stats yet.</td></tr>';
+                document.getElementById('results-body').innerHTML =
+                    '<tr><td colspan="4" class="empty-state">No completed sets yet.</td></tr>';
+                showBanner('Could not load data.json yet. Tap Refresh once published.', 'error');
+            }
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '↻ Refresh';
+        }
+    }
+
+    window.addEventListener('load', () => {
+        loadData(false);
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js')
+                .catch(err => console.log('ServiceWorker registration failed:', err));
+        }
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,2485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CourtMaster Pro</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#1a73e8">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #e3f2fd; padding: 15px; text-align: center; margin: 0; position: relative; min-height: 100vh; overflow-x: hidden; overscroll-behavior-y: none; }
+
+        #bg-emoji { position: fixed; bottom: -5vh; right: -5vw; font-size: 35vh; opacity: 0.15; z-index: 0; pointer-events: none; user-select: none; line-height: 1; }
+        .card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px); padding: 25px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); display: inline-block; text-align: left; width: 100%; max-width: 750px; box-sizing: border-box; position: relative; z-index: 10; }
+        .hidden { display: none !important; }
+
+        input, select { padding: 12px; margin: 6px 0; border: 1px solid #ccc; border-radius: 8px; width: 100%; box-sizing: border-box; font-size: 16px; }
+        input[type="radio"], input[type="checkbox"] { width: auto; padding: 0; margin: 0; }
+        input[type="color"] { padding: 2px; height: 42px; cursor: pointer; }
+        select:disabled { background-color: #e9ecef; cursor: not-allowed; opacity: 0.8; color: #333; }
+
+        .btn { padding: 15px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; font-size: 16px; transition: 0.2s; }
+        .btn:active { transform: scale(0.98); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-blue { background: #1a73e8; color: white; }
+        .btn-green { background: #28a745; color: white; }
+        .btn-gold { background: #d4af37; color: white; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .table-container { overflow-x: auto; margin-bottom: 20px; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85em; white-space: nowrap; }
+        th, td { border-bottom: 1px solid #ddd; padding: 10px; text-align: left; vertical-align: middle; }
+        th { background: #f8f9fa; font-weight: bold; }
+        .win-pt { color: #28a745; font-weight: bold; }
+        .lose-pt { color: #d93025; font-weight: bold; }
+
+        .scoreboard { display: flex; gap: 10px; justify-content: center; margin-top: 10px; transition: all 0.3s ease; max-width: 900px; margin-left: auto; margin-right: auto; }
+        .swapped { flex-direction: row-reverse; }
+        .team-box { border: 2px solid #333; padding: 15px; border-radius: 10px; background: white; flex: 1; min-width: 0; text-align: center; box-sizing: border-box; }
+        #m-name-t1, #m-name-t2 { text-shadow: 1px 1px 4px rgba(0,0,0,0.7); word-wrap: break-word; }
+        .score-val { font-size: 55px; font-weight: bold; margin: 5px 0; line-height: 1; }
+        .stat-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; font-size: 0.75em; color: #666; font-weight: bold; margin-bottom: 5px; }
+        .rot-item { display: flex; justify-content: space-between; gap: 6px; padding: 8px 0; border-bottom: 1px solid #ddd; font-size: 0.85em; align-items: center; }
+        .rot-name { min-width: 0; overflow-wrap: break-word; }
+
+        .badge { font-size: 0.7em; padding: 4px 6px; border-radius: 4px; font-weight: bold; min-width: 45px; text-align: center; display: inline-block; }
+        .fr { background: #e3f2fd; color: #0d47a1; }
+        .br { background: #f1f8e9; color: #1b5e20; }
+        .libero-text { color: #e67e22; font-weight: bold; font-style: italic; }
+
+        /* DIGITAL COIN STYLES */
+        .coin-container { width: 130px; height: 130px; margin: 0 auto 15px auto; perspective: 1000px; }
+        .coin { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .coin-face { position: absolute; width: 100%; height: 100%; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px; font-weight: bold; font-size: 15px; line-height: 1.2; color: white; backface-visibility: hidden; border: 5px solid rgba(255,255,255,0.65); box-shadow: 0 4px 10px rgba(0,0,0,0.2); box-sizing: border-box; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); overflow: hidden; overflow-wrap: break-word; }
+        .coin-front { background: #1a73e8; }
+        .coin-back { background: #d69e2e; transform: rotateY(180deg); }
+
+        /* AUCTION ROOM SPECIFIC STYLES */
+        .auction-room { background: #121212; color: #f8f9fa; }
+        .scouting-card { display: flex; flex-direction: row; gap: 20px; background: #1e1e1e; padding: 20px; border-radius: 12px; border: 1px solid #333; margin-bottom: 20px; align-items: center; }
+        .scout-photo { width: 150px; height: 150px; border-radius: 12px; object-fit: cover; background: #333; border: 3px solid #555; flex-shrink: 0; }
+        .scout-details { flex: 1; text-align: left; min-width: 0; overflow-wrap: break-word; }
+        .scout-name { font-size: 2em; margin: 0 0 5px 0; color: #fff; text-transform: uppercase; }
+        .scout-price { font-size: 1.8em; color: #28a745; margin: 10px 0; font-weight: bold; }
+
+        .bracket-badge { display: inline-block; padding: 5px 10px; border-radius: 4px; font-weight: bold; font-size: 0.9em; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+        .badge-gladiator { background: #d4af37; color: #000; }
+        .badge-spartan { background: #c0c0c0; color: #000; }
+        .badge-centurion { background: #cd7f32; color: #fff; }
+        .badge-default { background: #1a73e8; color: #fff; }
+
+        .owner-dash { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+        .owner-box { flex: 1; min-width: 125px; background: #2a2a2a; padding: 10px; border-radius: 8px; border: 1px solid #444; text-align: center; font-size: 0.85em; overflow-wrap: break-word; }
+        .owner-purse { font-size: 1.15em; color: #28a745; font-weight: bold; display: block; margin-top: 5px; }
+
+        .auc-controls-row { display: flex; flex-wrap: wrap; gap: 10px; }
+        .auc-controls-row > div { flex: 1; min-width: 140px; }
+
+        .exh-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+        .exh-grid > div { flex: 1; min-width: 160px; }
+
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 15px; box-sizing: border-box; }
+        .modal-content { background: white; padding: 25px; border-radius: 12px; width: 100%; max-width: 340px; max-height: 85vh; overflow-y: auto; box-sizing: border-box; text-align: left; }
+        .player-btn { background: #e3f2fd; border: 1px solid #1a73e8; padding: 12px; margin: 5px 0; width: 100%; border-radius: 8px; cursor: pointer; font-weight: bold; text-align: left; box-sizing: border-box; }
+
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .card { padding: 18px; }
+            .scouting-card { flex-direction: column; text-align: center; gap: 12px; padding: 15px; }
+            .scout-photo { width: 120px; height: 120px; }
+            .scout-details { text-align: center; width: 100%; }
+            .scout-name { font-size: 1.5em; }
+            .scout-price { font-size: 1.4em; }
+            .scoreboard { gap: 6px; }
+            .team-box { padding: 10px 8px; }
+            .score-val { font-size: 42px; }
+            .rot-item { flex-direction: column; align-items: flex-start; gap: 4px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="bg-emoji">🏐</div>
+
+    <!-- HOME SCREEN -->
+    <div id="scr-home" class="card">
+        <h1 id="display-tourney-name" style="color: #1a73e8; margin-top: 0;">CourtMaster Pro</h1>
+        <div style="background: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 5px solid #ffc107;">
+            <strong>💡 Match Tip:</strong> <span id="daily-tip"></span>
+        </div>
+
+        <button id="btn-home-dash" class="btn btn-green hidden" onclick="showDash()">Resume Current Season</button>
+
+        <div style="display:flex; gap:10px; margin-top:10px;">
+            <button class="btn btn-blue" style="flex:1; margin:0; font-size:0.9em;" onclick="startNewTournament()">Standard Setup</button>
+            <button class="btn btn-gold" style="flex:1; margin:0; font-size:0.9em;" onclick="startFranchiseMode()">Live Player Auction</button>
+        </div>
+
+        <button class="btn" style="background:#e9ecef; color:#333; margin-top:15px;" onclick="openArchives()">📂 View Past Seasons</button>
+        <button class="btn" style="background:#17a2b8; color:white; margin-top:10px;" onclick="startExhibitionMode()">⚡ Quick Exhibition Match</button>
+        <button class="btn" style="background:#28a745; color:white; margin-top:10px;" onclick="document.getElementById('home-import-file').click()">📥 Import Season Backup</button>
+        <input type="file" id="home-import-file" style="display:none;" accept=".json" onchange="importBackup(event)">
+    </div>
+
+    <!-- STANDARD TOURNAMENT SETUP -->
+    <div id="scr-init" class="card hidden">
+        <h2>Tournament Setup</h2>
+        <input type="text" id="league-name-input" placeholder="Season / Tournament Name">
+
+        <div style="display:flex; gap:10px; margin-top:10px;">
+            <div style="flex:1;"><span style="font-size:0.85em; font-weight:bold; color:#555;">Teams:</span> <input type="text" id="league-size" value="4" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></div>
+            <div style="flex:1;"><span style="font-size:0.85em; font-weight:bold; color:#555;">Official Rounds:</span> <input type="text" id="league-rounds" value="1" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></div>
+        </div>
+
+        <div style="margin-top:15px; background:#f8f9fa; padding:10px; border-radius:8px; border:1px solid #ccc;">
+            <strong style="color:#1a73e8;">Official Match Schedule</strong>
+            <div style="display:flex; gap:10px; margin-top:5px;">
+                <div style="flex:2;"><span style="font-size:0.85em; font-weight:bold; color:#555;">Start Date:</span> <input type="date" id="league-start-date"></div>
+                <div style="flex:1;"><span style="font-size:0.85em; font-weight:bold; color:#555;">Per Day:</span> <input type="text" id="league-matches-per-day" value="2" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></div>
+            </div>
+            <div style="margin-top:5px; text-align:left;">
+                <span style="font-size:0.85em; font-weight:bold; color:#555;">Rules:</span>
+                <select id="league-schedule-type">
+                    <option value="everyday">Everyday</option>
+                    <option value="weekdays">Weekdays Only (Mon-Fri)</option>
+                    <option value="weekends" selected>Weekends Only (Sat-Sun)</option>
+                </select>
+            </div>
+        </div>
+
+        <div style="margin-top:15px; text-align:left; background:#fff; padding:10px; border-radius:8px; border:1px solid #ddd;">
+            <label style="font-weight:bold; color:#1a73e8; cursor:pointer; display:flex; align-items:center; gap:8px;">
+                <input type="checkbox" id="enable-practice" onchange="document.getElementById('practice-config').style.display = this.checked ? 'flex' : 'none'">
+                Enable Practice Phase
+            </label>
+            <div id="practice-config" style="display:none; flex-direction:column; gap:10px; margin-top:10px; border-top:1px dashed #ccc; padding-top:10px;">
+                <div style="display:flex; gap:10px;">
+                    <div style="flex:1;"><span style="font-size:0.85em; font-weight:bold; color:#555;">Practice Rounds:</span> <input type="text" id="practice-rounds" value="1" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></div>
+                    <div style="flex:1;"><span style="font-size:0.85em; font-weight:bold; color:#555;">Per Day:</span> <input type="text" id="prac-matches-per-day" value="2" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></div>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <div style="flex:1; min-width:140px;"><span style="font-size:0.85em; font-weight:bold; color:#555;">Start Date:</span> <input type="date" id="prac-start-date"></div>
+                    <div style="flex:1; min-width:140px;"><span style="font-size:0.85em; font-weight:bold; color:#555;">Rules:</span>
+                        <select id="prac-schedule-type">
+                            <option value="everyday">Everyday</option>
+                            <option value="weekdays" selected>Weekdays (Mon-Fri)</option>
+                            <option value="weekends">Weekends (Sat-Sun)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-top:15px; background:#fff3cd; padding:10px; border-radius:8px; border:1px solid #ffeeba; text-align:left;">
+            <strong style="color:#856404;">🔒 Director Security</strong>
+            <div style="display:flex; gap:10px; margin-top:5px; align-items:center;">
+                <span style="font-size:0.85em; font-weight:bold; color:#555;">Admin PIN:</span>
+                <input type="password" id="league-pin" placeholder="e.g. 1234" inputmode="numeric" maxlength="4" style="width:100px; margin:0;">
+            </div>
+            <p style="font-size:0.75em; color:#666; margin:5px 0 0 0;">This 4-digit PIN prevents unauthorized team edits and tournament resets.</p>
+        </div>
+
+        <button class="btn btn-blue" style="margin-top:20px;" onclick="initLeague()">Create Registry</button>
+        <button class="btn" style="background:none; color:#555;" onclick="goHome()">Cancel</button>
+    </div>
+
+    <!-- FRANCHISE AUCTION SETUP -->
+    <div id="scr-franchise-setup" class="card hidden">
+        <h2 style="color:#d4af37; margin-top:0;">👑 Franchise Setup</h2>
+        <input type="text" id="fran-league-name" placeholder="League Name (e.g. Premier League 2027)">
+
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:15px;">
+            <div style="flex:1; min-width:130px;">
+                <label style="font-weight:bold; color:#555; font-size:0.85em;">Number of Franchises:</label>
+                <input type="number" id="fran-team-count" value="4" min="2" max="16" onchange="renderFranchiseInputs()">
+            </div>
+            <div style="flex:1; min-width:130px;">
+                <label style="font-weight:bold; color:#555; font-size:0.85em;">Purse per Franchise (₹):</label>
+                <input type="number" id="fran-budget" value="10000" min="100" step="1">
+            </div>
+        </div>
+
+        <div id="franchise-name-inputs" style="margin-top:15px; background:#f8f9fa; padding:15px; border-radius:8px; border:1px solid #ccc;"></div>
+
+        <div style="margin-top:15px; background:#f8f9fa; padding:10px; border-radius:8px; border:1px solid #ccc;">
+            <strong style="color:#1a73e8;">League Schedule &amp; Rules</strong>
+            <div style="display:flex; gap:10px; margin-top:5px;">
+                <div style="flex:1;">
+                    <span style="font-size:0.85em; font-weight:bold; color:#555;">League Rounds:</span>
+                    <input type="number" id="fran-rounds" value="2" min="1" max="5">
+                </div>
+                <div style="flex:1;">
+                    <span style="font-size:0.85em; font-weight:bold; color:#555;">Matches/Day:</span>
+                    <input type="number" id="fran-matches-per-day" value="2" min="1">
+                </div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:5px;">
+                <div style="flex:1; min-width:140px;">
+                    <span style="font-size:0.85em; font-weight:bold; color:#555;">Start Date:</span>
+                    <input type="date" id="fran-start-date">
+                </div>
+                <div style="flex:1; min-width:140px;">
+                    <span style="font-size:0.85em; font-weight:bold; color:#555;">Days:</span>
+                    <select id="fran-schedule-type">
+                        <option value="everyday">Everyday</option>
+                        <option value="weekdays">Weekdays</option>
+                        <option value="weekends" selected>Weekends</option>
+                    </select>
+                </div>
+            </div>
+            <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:0.9em; font-weight:bold; color:#333; cursor:pointer;">
+                <input type="checkbox" id="fran-enforce-caps">
+                <span>Enforce Bracket Caps (2 Gladiator / 3 Spartan / 3 Centurion)</span>
+            </label>
+        </div>
+
+        <div style="margin-top:15px; background:#fff3cd; padding:10px; border-radius:8px; border:1px solid #ffeeba; text-align:left;">
+            <strong style="color:#856404;">🔒 Director Security</strong>
+            <div style="display:flex; gap:10px; margin-top:5px; align-items:center;">
+                <span style="font-size:0.85em; font-weight:bold; color:#555;">Admin PIN:</span>
+                <input type="password" id="fran-league-pin" placeholder="e.g. 1234" inputmode="numeric" maxlength="4" style="width:100px; margin:0;">
+            </div>
+        </div>
+
+        <button class="btn btn-gold" style="margin-top:20px;" onclick="initFranchiseLeague()">Enter Auction Room →</button>
+        <button class="btn" style="background:none; color:#555;" onclick="goHome()">Cancel</button>
+    </div>
+
+    <!-- LIVE AUCTION ROOM -->
+    <div id="scr-auction-room" class="card auction-room hidden">
+        <h2 style="margin-top:0; color:#d4af37;">Live Auction Vault</h2>
+
+        <div id="auction-import-section" style="background:#2a2a2a; padding:20px; border-radius:12px; border:1px dashed #666; text-align:center;">
+            <p>Upload Player Pool CSV to Begin</p>
+            <p style="font-size:0.8em; color:#999;">Format: Name, Position, Bracket, BasePrice, Skill, Photo</p>
+            <button class="btn btn-blue" style="width:auto;" onclick="document.getElementById('csv-upload').click()">Upload .csv File</button>
+            <input type="file" id="csv-upload" style="display:none;" accept=".csv" onchange="handleCSVUpload(event)">
+        </div>
+
+        <div id="auction-stage" class="hidden">
+            <div class="owner-dash" id="owner-dash-container"></div>
+
+            <div class="scouting-card">
+                <img id="auc-photo" class="scout-photo" src="" alt="Player" onerror="this.onerror=null; this.src=FALLBACK_PHOTO;">
+                <div class="scout-details">
+                    <div id="auc-bracket" class="bracket-badge">RANK</div>
+                    <h3 id="auc-name" class="scout-name">PLAYER NAME</h3>
+                    <div style="font-size:1.1em; color:#ccc; margin-bottom:5px;">Position: <strong id="auc-pos" style="color:white;">--</strong></div>
+                    <div style="font-size:1.1em; color:#ccc;">Skill: <strong id="auc-skill" style="color:white;">--</strong></div>
+                    <div class="scout-price">Base: ₹<span id="auc-price">--</span></div>
+                </div>
+            </div>
+
+            <div style="background:#2a2a2a; padding:15px; border-radius:12px; border:1px solid #444;">
+                <div class="auc-controls-row">
+                    <div>
+                        <label style="font-size:0.8em; color:#999;">Winning Bidder:</label>
+                        <select id="auc-winner" style="background:#1e1e1e; color:white; border:1px solid #555;"></select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.8em; color:#999;">Final Amount (₹):</label>
+                        <input type="number" id="auc-amount" min="0" style="background:#1e1e1e; color:white; border:1px solid #555;">
+                    </div>
+                </div>
+                <div style="display:flex; gap:10px; margin-top:10px;">
+                    <button class="btn btn-gold" style="flex:2; font-size:1.1em; margin-top:0;" onclick="sellPlayer()">🔨 SOLD!</button>
+                    <button class="btn" style="background:#dc3545; color:white; flex:1; margin-top:0; font-size:0.9em;" onclick="passPlayer()">Pass / Unsold</button>
+                </div>
+            </div>
+            <p style="text-align:center; color:#999; font-size:0.85em; margin-top:15px;">Players Remaining: <span id="auc-remaining">0</span></p>
+        </div>
+    </div>
+
+    <!-- POST-DRAFT PROCESSING -->
+    <div id="scr-post-draft" class="card hidden">
+        <h2 style="color:#d4af37; margin-top:0;">Post-Draft Processing</h2>
+        <p style="font-size:0.85em; color:#555;">Assign Jersey Numbers and select the Team Captain.</p>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid #ddd;">
+            <h3 id="pd-team-title" style="margin:0;"></h3>
+            <input type="color" id="pd-team-color" style="width:50px; height:44px; padding:2px; border-radius:8px; border:1px solid #ccc; cursor:pointer; margin:0; flex-shrink:0;" title="Team Jersey Color">
+        </div>
+
+        <div id="pd-roster-container" style="margin-top:10px; text-align:left;"></div>
+
+        <div style="display:flex; gap:10px; margin-top:20px;">
+            <button class="btn btn-blue" id="btn-pd-save" style="flex:1;" onclick="saveFranchiseTeam()">Save &amp; Next Team →</button>
+        </div>
+    </div>
+
+    <!-- QUICK EXHIBITION SETUP -->
+    <div id="scr-exhibition-setup" class="card hidden">
+        <h2 style="color:#17a2b8; margin-top:0;">⚡ Quick Exhibition</h2>
+        <p style="font-size:0.85em; color:#666;">Enter at least 6 names per team to track rotations and stats.</p>
+        <div class="exh-grid">
+            <div>
+                <input type="text" id="exh-t1-name" placeholder="Team A Name" value="Team A">
+                <input type="color" id="exh-t1-color" value="#1a73e8">
+                <div id="exh-t1-players" style="margin-top:10px; display:flex; flex-direction:column; gap:5px;"></div>
+            </div>
+            <div>
+                <input type="text" id="exh-t2-name" placeholder="Team B Name" value="Team B">
+                <input type="color" id="exh-t2-color" value="#d93025">
+                <div id="exh-t2-players" style="margin-top:10px; display:flex; flex-direction:column; gap:5px;"></div>
+            </div>
+        </div>
+        <button class="btn btn-green" style="margin-top:20px;" onclick="launchExhibitionSetup()">To Coin Toss →</button>
+        <button class="btn" style="background:none; color:#555;" onclick="goHome()">Cancel</button>
+    </div>
+
+    <!-- ROSTER SETUP / EDIT -->
+    <div id="scr-roster" class="card hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+            <h3 id="roster-title" style="margin:0;"></h3>
+            <select id="jump-team" style="width:auto; margin:0;" onchange="jumpToTeam(this.value)"></select>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px;">
+            <input type="text" id="entry-team-name" placeholder="Team Name" style="flex:1; margin:0;">
+            <input type="color" id="entry-team-color" style="width:50px; height:44px; padding:2px; border-radius:8px; border:1px solid #ccc; cursor:pointer; margin:0; flex-shrink:0;" title="Team Jersey Color">
+        </div>
+        <div id="roster-inputs-container" style="margin-top:10px;"></div>
+        <div style="display:flex; gap:10px;">
+            <button id="btn-prev-team" class="btn" style="background:#6c757d; color:white; flex:1;" onclick="prevTeam()">← Back</button>
+            <button id="btn-save-team" class="btn btn-blue" style="flex:2;" onclick="saveTeamRoster()"></button>
+        </div>
+    </div>
+
+    <!-- TOURNAMENT DASHBOARD -->
+    <div id="scr-dash" class="card hidden">
+        <div id="archive-banner" class="hidden" style="background:#dc3545; color:white; padding:15px; border-radius:8px; margin-bottom:20px; font-weight:bold; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+            <span>READ-ONLY ARCHIVE MODE</span>
+            <button class="btn" style="width:auto; margin:0; padding:6px 12px; background:white; color:#dc3545;" onclick="exitArchive()">Exit Archive</button>
+        </div>
+        <h2 id="dash-tourney-name" style="color:#1a73e8; margin-top:0; border-bottom:2px solid #e3f2fd; padding-bottom:10px;"></h2>
+        <div id="practice-section">
+            <h3 style="color:#1a73e8;">Practice Matches</h3>
+            <div id="practice-table-container" class="table-container" style="display:none;">
+                <table><thead><tr><th>Matchup</th><th>Schedule</th><th id="hdr-action-prac">Action</th></tr></thead><tbody id="practice-body"></tbody></table>
+            </div>
+            <button class="btn btn-blue" style="background:#6c757d; margin-top:0; margin-bottom:20px;" onclick="startCustomMatch()">Custom Scrimmage Match</button>
+        </div>
+        <h3 style="color:#1a73e8;">Official Fixtures</h3>
+        <div class="table-container"><table><thead><tr><th>Matchup</th><th>Schedule</th><th id="hdr-action-off">Action</th></tr></thead><tbody id="fixture-body"></tbody></table></div>
+        <div id="dash-action-buttons">
+            <button id="btn-generate-playoffs" class="btn btn-green hidden" style="margin-bottom:20px; box-shadow:0 4px 6px rgba(40,167,69,0.3);" onclick="generatePlayoffs()">🏆 Generate Playoffs</button>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:20px;">
+            <h3 style="color:#1a73e8; margin:0;">Team Standings (FIVB)</h3>
+            <div style="display:flex; gap:10px;">
+                <button id="btn-edit-teams" class="btn btn-blue" style="width:auto; margin:0; padding:6px 12px; font-size:0.85em;" onclick="editTeamsFromDash()">✏️ Teams</button>
+                <button id="btn-edit-tourney" class="btn btn-blue" style="width:auto; margin:0; padding:6px 12px; font-size:0.85em; background:#6c757d;" onclick="openTourneySettings()">⚙️ Settings</button>
+            </div>
+        </div>
+        <div class="table-container" style="margin-top:10px;"><table><thead><tr><th>Team</th><th>W</th><th>Pts</th><th>Set Ratio</th><th>Pt Ratio</th></tr></thead><tbody id="team-body"></tbody></table></div>
+        <h3 style="color:#1a73e8;">Player Analytics</h3>
+        <div class="table-container"><table><thead><tr><th>Player</th><th>Team</th><th class="win-pt">Total</th><th>Kills</th><th>Blocks</th><th>Aces</th><th class="lose-pt">Errors</th></tr></thead><tbody id="leader-body"></tbody></table></div>
+        <h3 style="color:#1a73e8;">Set History Log</h3>
+        <div class="table-container"><table><thead><tr><th>Matchup</th><th>Score</th><th>Winner</th><th>Duration</th></tr></thead><tbody id="log-body"></tbody></table></div>
+        <div style="display:flex; flex-direction:column; gap:10px; margin-top:30px;">
+            <button id="btn-dash-home" class="btn btn-blue" onclick="goHome()">← Back to Home Menu</button>
+            <div style="background:#f8f9fa; padding:15px; border-radius:8px; border:1px solid #ccc; display:flex; flex-direction:column; gap:10px;">
+                <h4 style="margin:0; color:#555;">Data Management</h4>
+                <button id="btn-publish-data" class="btn btn-blue" style="margin:0;" onclick="publishLiveData()">📢 Publish Live Data (data.json)</button>
+                <p id="publish-data-note" style="font-size:0.75em; color:#666; margin:-4px 0 2px 0; text-align:center;">Upload the downloaded <strong>data.json</strong> to GitHub so players see updated fixtures &amp; stats on <strong>viewer.html</strong>.</p>
+                <button class="btn" style="background:#17a2b8; color:white; margin:0;" onclick="exportCSV()">📊 Export Stats to CSV</button>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn" style="background:#6c757d; color:white; margin:0; flex:1; font-size:0.9em;" onclick="exportBackup()">📤 Export Backup</button>
+                    <button class="btn" style="background:#28a745; color:white; margin:0; flex:1; font-size:0.9em;" onclick="document.getElementById('dash-import-file').click()">📥 Import Backup</button>
+                    <input type="file" id="dash-import-file" style="display:none;" accept=".json" onchange="importBackup(event)">
+                </div>
+            </div>
+            <div id="dash-danger-buttons" style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
+                <button id="btn-archive-season" class="btn" style="background:#6c757d; color:white;" onclick="archiveSeason()">🔒 Archive Season</button>
+                <button class="btn" style="background:#ffc107; color:#333;" onclick="resetStandings()">Reset Standing Stats</button>
+                <button class="btn" style="background:#dc3545; color:white;" onclick="wipeTournament()">HARD RESET (Delete All)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MATCH CONFIGURATION / COIN TOSS -->
+    <div id="scr-setup" class="card hidden">
+        <h2 style="margin-top:0;">Match Configuration</h2>
+
+        <div id="toss-box" style="background:#e3f2fd; padding:15px; border-radius:8px; border:1px solid #bbdefb; margin-bottom:15px;">
+            <h4 style="margin:0 0 12px 0; text-align:center;">Official Toss Protocol</h4>
+            <div class="coin-container">
+                <div class="coin" id="digital-coin">
+                    <div class="coin-face coin-front" id="coin-t1">T1</div>
+                    <div class="coin-face coin-back" id="coin-t2">T2</div>
+                </div>
+            </div>
+            <button id="btn-flip" class="btn" style="background:#ffc107; color:#333;" onclick="flipDigitalCoin()">Flip Coin</button>
+
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+                <select id="toss-winner" onchange="handleTossChange()" style="flex:1; min-width:180px; margin:0;"></select>
+                <select id="toss-choice" onchange="handleTossChange()" style="flex:1; min-width:180px; margin:0;">
+                    <option value="serve">Winner Serves</option>
+                    <option value="receive">Winner Receives</option>
+                    <option value="court">Winner Picks Side</option>
+                </select>
+            </div>
+            <p id="srv-note" style="font-size:0.85em; color:#e67e22; margin:10px 0 0 0; font-style:italic; font-weight:bold;"></p>
+
+            <div style="margin-top:10px; background:white; padding:10px 12px; border-radius:8px; border:1px solid #ddd;">
+                <strong>Select Starting Server:</strong>
+                <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                        <input type="radio" name="srv" id="rad-t1" value="t1" checked>
+                        <span id="rad-lbl-t1"></span>
+                    </label>
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                        <input type="radio" name="srv" id="rad-t2" value="t2">
+                        <span id="rad-lbl-t2"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <div style="flex:1; min-width:240px; background:#f8f9fa; padding:15px; border-radius:12px; border-top:5px solid #ccc;" id="setup-card-t1">
+                <select id="sel-t1" onchange="applyTeamDefaults('t1')"></select>
+                Color: <input type="color" id="col-t1" value="#1a73e8" onchange="updateColors()">
+                <div id="lineup-t1" style="margin-top:10px;"></div>
+                Libero: <select id="lib-t1"></select>
+            </div>
+            <div style="flex:1; min-width:240px; background:#f8f9fa; padding:15px; border-radius:12px; border-top:5px solid #ccc;" id="setup-card-t2">
+                <select id="sel-t2" onchange="applyTeamDefaults('t2')"></select>
+                Color: <input type="color" id="col-t2" value="#d69e2e" onchange="updateColors()">
+                <div id="lineup-t2" style="margin-top:10px;"></div>
+                Libero: <select id="lib-t2"></select>
+            </div>
+        </div>
+
+        <div id="match-config-row" style="display:flex; gap:10px; margin-top:15px; background:#e3f2fd; padding:10px; border-radius:8px;">
+            <div style="flex:1;">Sets: <select id="match-len" style="margin:0;"><option value="1">1 Set</option><option value="3">Best of 3</option><option value="5">Best of 5</option></select></div>
+            <div style="flex:1;">Deciding: <select id="deciding-len" style="margin:0;"><option value="15">To 15</option><option value="25">To 25</option></select></div>
+        </div>
+
+        <button id="btn-start-match" class="btn btn-green" onclick="launchMatch()">LIT THE COURT</button>
+        <button id="btn-cancel-match" class="btn" style="background:#6c757d; color:white; margin-top:10px;" onclick="cancelMatchSetup()">Cancel / Back to Schedule</button>
+    </div>
+
+    <!-- LIVE MATCH SCOREBOARD -->
+    <div id="scr-match" class="hidden" style="position:relative; z-index:10;">
+        <div style="background:white; padding:10px; border-radius:12px; display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:10px; box-shadow:0 2px 4px rgba(0,0,0,0.05); max-width:900px; margin-left:auto; margin-right:auto; box-sizing:border-box;">
+            <button class="btn" style="width:auto; margin:0; padding:10px; font-size:0.85em; background:#6c757d; color:white;" onclick="pauseToDash()">⏸️ Pause</button>
+            <button class="btn" style="width:auto; margin:0; padding:10px; font-size:0.85em;" onclick="swapSides()">Swap ↔️</button>
+            <div id="set-timer" style="font-weight:bold; font-size:1.2em; color:#333; min-width:56px; text-align:center;">00:00</div>
+            <button class="btn" style="width:auto; margin:0; padding:10px; font-size:0.85em; background:#dc3545; color:white;" onclick="abortMatch()">Abort 🛑</button>
+        </div>
+
+        <div class="scoreboard" id="main-scoreboard">
+            <div class="team-box" id="box-t1">
+                <h4 id="m-name-t1" style="margin:0 0 5px 0; color:white; padding:8px; border-radius:8px; text-transform:uppercase;"></h4>
+                <div class="stat-row">
+                    <span id="m-sets-t1" style="color:#1a73e8;">Sets: 0</span>
+                    <span id="m-subs-t1">Subs: 0/6</span>
+                    <span id="m-to-t1" style="color:#dc3545;">T.O: 0/2</span>
+                </div>
+                <div id="m-score-t1" class="score-val">0</div>
+                <div style="display:flex; gap:5px;">
+                    <button class="btn btn-green" onclick="openPtModal('t1')" style="flex:3; margin-top:0; padding:12px 6px;">POINT +</button>
+                    <button class="btn" onclick="useTimeout('t1')" style="flex:1; margin-top:0; background:#ffebee; color:#c53030; font-size:0.75em; padding:10px 4px;">T.O.</button>
+                </div>
+                <div id="m-disp-t1" style="text-align:left; margin-top:15px;"></div>
+            </div>
+            <div class="team-box" id="box-t2">
+                <h4 id="m-name-t2" style="margin:0 0 5px 0; color:white; padding:8px; border-radius:8px; text-transform:uppercase;"></h4>
+                <div class="stat-row">
+                    <span id="m-sets-t2" style="color:#1a73e8;">Sets: 0</span>
+                    <span id="m-subs-t2">Subs: 0/6</span>
+                    <span id="m-to-t2" style="color:#dc3545;">T.O: 0/2</span>
+                </div>
+                <div id="m-score-t2" class="score-val">0</div>
+                <div style="display:flex; gap:5px;">
+                    <button class="btn btn-green" onclick="openPtModal('t2')" style="flex:3; margin-top:0; padding:12px 6px;">POINT +</button>
+                    <button class="btn" onclick="useTimeout('t2')" style="flex:1; margin-top:0; background:#ffebee; color:#c53030; font-size:0.75em; padding:10px 4px;">T.O.</button>
+                </div>
+                <div id="m-disp-t2" style="text-align:left; margin-top:15px;"></div>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:20px; max-width:900px; margin-left:auto; margin-right:auto;">
+            <button class="btn" style="background:#6c757d; color:white; flex:2; margin:0;" onclick="undo()">Undo Last Rally</button>
+            <button class="btn" style="background:#dc3545; color:white; flex:1; margin:0;" onclick="forfeitMatch()">🚨 Forfeit</button>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    <div id="modal-pt-type" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-top:0;">Rally Outcome</h3>
+            <div id="dynamic-pt-buttons" style="display:flex; flex-direction:column; gap:5px;"></div>
+            <button class="btn" style="background:none; color:#1a73e8; margin-top:10px;" onclick="document.getElementById('modal-pt-type').style.display='none'">Cancel</button>
+        </div>
+    </div>
+
+    <div id="modal-pt-player" class="modal">
+        <div class="modal-content">
+            <h3 id="pt-player-title" style="margin-top:0;">Select Player</h3>
+            <div id="pt-player-list"></div>
+            <button class="btn" style="background:none; color:#1a73e8; margin-top:10px;" onclick="goBackToPtType()">← Back</button>
+        </div>
+    </div>
+
+    <div id="modal-sub" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-top:0;">Substitution</h3>
+            <select id="sub-select"></select>
+            <button class="btn btn-green" onclick="confirmSub()">Confirm Sub</button>
+            <button class="btn" style="background:none; color:#1a73e8;" onclick="document.getElementById('modal-sub').style.display='none'">Cancel</button>
+        </div>
+    </div>
+
+    <div id="modal-timeout" class="modal">
+        <div class="modal-content" style="text-align:center;">
+            <h1 style="margin-top:0; color:#dc3545;">TIMEOUT</h1>
+            <h2 id="to-team-name"></h2>
+            <div id="to-timer-display" style="font-size:5em; font-weight:bold; color:#1a73e8; margin:15px 0;">30</div>
+            <button class="btn btn-blue" onclick="endTimeout()">RESUME PLAY</button>
+        </div>
+    </div>
+
+    <div id="lib-alert-modal" class="modal" style="background:rgba(230, 126, 34, 0.95); z-index:3000;">
+        <div style="text-align:center; padding:20px; color:white;">
+            <h1 style="font-size:2.5em; margin-top:0;">⚠️ LIBERO SERVING</h1>
+            <p id="lib-alert-txt" style="font-size:1.2em; font-weight:bold;"></p>
+            <button class="btn" style="background:white; color:#e67e22; width:200px;" onclick="document.getElementById('lib-alert-modal').style.display='none'">ACKNOWLEDGE</button>
+        </div>
+    </div>
+
+    <div id="modal-forfeit" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-top:0; color:#dc3545;">Forfeit Match</h3>
+            <p style="font-size:0.9em; color:#555;">Select the team that is forfeiting the match. This automatically awards maximum points to the opponent and cannot be undone.</p>
+            <select id="forfeit-select" style="margin-bottom:15px;"></select>
+            <button class="btn" style="background:#dc3545; color:white;" onclick="confirmForfeit()">Confirm Forfeit</button>
+            <button class="btn" style="background:none; color:#1a73e8;" onclick="document.getElementById('modal-forfeit').style.display='none'">Cancel</button>
+        </div>
+    </div>
+
+    <div id="modal-archives" class="modal">
+        <div class="modal-content">
+            <h2 style="margin-top:0; color:#1a73e8;">Past Seasons</h2>
+            <div id="archive-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+            <button class="btn" style="background:none; color:#555; margin-top:15px;" onclick="document.getElementById('modal-archives').style.display='none'">Close</button>
+        </div>
+    </div>
+
+    <div id="modal-tourney-settings" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-top:0; color:#1a73e8;">Tournament Settings</h3>
+            <label style="font-size:0.85em; font-weight:bold; color:#555; text-align:left; display:block;">League Name:</label>
+            <input type="text" id="edit-tourney-name">
+            <button class="btn" style="background:#ffc107; color:#333; margin-top:20px;" onclick="scrapPracticeMatches()">🗑️ Scrap Unplayed Practice Matches</button>
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <button class="btn btn-green" style="flex:2; margin:0;" onclick="saveTourneySettings()">Save Changes</button>
+                <button class="btn" style="background:#6c757d; color:white; flex:1; margin:0;" onclick="document.getElementById('modal-tourney-settings').style.display='none'">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-edit-time" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-top:0; color:#1a73e8;">Reschedule Match</h3>
+            <p style="font-size:0.85em; color:#555;">Select a new date and time for this match.</p>
+            <input type="datetime-local" id="edit-time-input">
+            <input type="hidden" id="edit-time-idx">
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <button class="btn btn-green" style="flex:2; margin:0;" onclick="saveMatchTime()">Save Time</button>
+                <button class="btn" style="background:#6c757d; color:white; flex:1; margin:0;" onclick="document.getElementById('modal-edit-time').style.display='none'">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-exhibition-stats" class="modal">
+        <div class="modal-content" style="max-width:600px;">
+            <h2 style="margin-top:0; color:#17a2b8;">Final Box Score</h2>
+            <div id="exh-stats-container"></div>
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button class="btn btn-blue" style="flex:1; margin:0;" onclick="rematchExhibition()">🔄 Play Rematch</button>
+                <button class="btn" style="background:#dc3545; color:white; flex:1; margin:0;" onclick="endExhibition()">🛑 End &amp; Exit</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // ⚙️ AUCTION CONFIGURATION VAULT
+    const AUCTION_CONFIG = {
+        budget: 10000,
+        maxRoster: 8,
+        limits: {
+            'Gladiator': 2,
+            'Spartan': 3,
+            'Centurion': 3
+        }
+    };
+
+    const DB_KEY = 'v_tourney_final_129';
+    const MATCH_KEY = 'v_active_match_t129';
+    const ARCHIVE_KEY = 'cmp_archives_v1';
+    const MAX_UNDO_HISTORY = 15;
+    const FALLBACK_PHOTO = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 150 150">' +
+        '<rect width="150" height="150" fill="#333"/>' +
+        '<circle cx="75" cy="56" r="24" fill="#666"/>' +
+        '<path d="M30 130c0-25 20-40 45-40s45 15 45 40" fill="#666"/></svg>'
+    );
+
+    function createEmptyMatch(c1 = '#1a73e8', c2 = '#d69e2e') {
+        return {
+            t1Idx: 0, t2Idx: 1,
+            sets: { t1: 0, t2: 0 }, subs: { t1: 0, t2: 0 }, timeouts: { t1: 0, t2: 0 },
+            score: { t1: 0, t2: 0 }, court: { t1: [], t2: [] }, startingCourt: { t1: [], t2: [] },
+            libs: { t1: '', t2: '' }, winner: null, history: [],
+            isLive: false, isPaused: false, isScrimmage: false, currentFixture: null,
+            maxSets: 3, decidingScore: 15,
+            firstServers: [], swappedAt8: false,
+            colors: { t1: c1, t2: c2 },
+            accumulatedTime: 0, startTime: null, isSwapped: false
+        };
+    }
+
+    function getTodayISO() {
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function formatINR(num) {
+        return Number(num || 0).toLocaleString('en-IN');
+    }
+
+    function csvCell(val) {
+        const s = String(val ?? '');
+        if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+            return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+    }
+
+    function safeJSONParse(key, fallback) {
+        try {
+            const raw = localStorage.getItem(key);
+            return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+            return fallback;
+        }
+    }
+
+    let league = safeJSONParse(DB_KEY, null);
+    let match = safeJSONParse(MATCH_KEY, createEmptyMatch());
+
+    // Globals
+    let entryIdx = 0, isFlipping = false, timerInt, timeoutInt;
+    let activeSide, activeAction, activeSubIdx, wakeLock = null;
+    let libAlerted = { t1: false, t2: false };
+    let viewingArchive = false;
+
+    // Auction State
+    let auctionState = { franchises: [], players: [], currentIndex: 0, enforceCaps: false };
+
+    function pushHistoryTrap() {
+        history.pushState({ trapped: true }, '');
+    }
+
+    window.addEventListener('popstate', function() {
+        if (!document.getElementById('scr-home').classList.contains('hidden')) return;
+        pushHistoryTrap();
+        if (!document.getElementById('scr-match').classList.contains('hidden')) {
+            if (confirm('⚠️ MATCH IN PROGRESS!\n\nAre you sure you want to leave? This will pause the timer.')) pauseToDash();
+        } else if (!document.getElementById('scr-setup').classList.contains('hidden')) {
+            cancelMatchSetup();
+        } else if (!document.getElementById('scr-roster').classList.contains('hidden')) {
+            prevTeam();
+        } else if (
+            !document.getElementById('scr-franchise-setup').classList.contains('hidden') ||
+            !document.getElementById('scr-exhibition-setup').classList.contains('hidden') ||
+            !document.getElementById('scr-init').classList.contains('hidden') ||
+            !document.getElementById('scr-dash').classList.contains('hidden')
+        ) {
+            goHome();
+        } else if (
+            !document.getElementById('scr-auction-room').classList.contains('hidden') ||
+            !document.getElementById('scr-post-draft').classList.contains('hidden')
+        ) {
+            if (confirm('Abort Franchise Draft? All progress will be lost.')) goHome();
+        }
+    });
+
+    window.addEventListener('beforeunload', function(e) {
+        if (match && match.isLive && !match.isPaused) {
+            e.preventDefault();
+            e.returnValue = 'Match in progress. Are you sure?';
+        }
+    });
+
+    document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'hidden' && match && match.isLive && !match.isPaused && match.startTime) {
+            match.accumulatedTime = (match.accumulatedTime || 0) + Math.floor((Date.now() - match.startTime) / 1000);
+            match.startTime = Date.now();
+            if (!viewingArchive && !(league && league.isExhibition)) {
+                try { localStorage.setItem(MATCH_KEY, JSON.stringify(match)); } catch (e) {}
+            }
+        }
+    });
+
+    const posNames = ['BR (Srv)', 'FR', 'FM', 'FL', 'BL', 'BM'];
+    const tips = [
+        'Rule Check: Outside Hitters must start diagonally opposite each other.',
+        'FIVB Rule: A Libero replacement is not considered a regular substitution.',
+        'Deciding Sets: Teams must swap sides at point 8 (or 13 if playing to 25).',
+        'Rule Check: Back-row players cannot participate in a block at the net.',
+        'A set must be won with a minimum 2-point lead. There is no hard point cap.',
+        'Libero Rule: They cannot legally score via a Spike, Block, or Service Ace.',
+        'Earth Court Strategy: Dirt surfaces create lower bounces; stay low on defense!'
+    ];
+
+    async function requestWakeLock() {
+        try {
+            if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+        } catch (e) {}
+    }
+
+    function updateHomeUI() {
+        document.getElementById('daily-tip').innerText = tips[Math.floor(Math.random() * tips.length)];
+        if (league && !league.isExhibition) {
+            document.getElementById('btn-home-dash').classList.remove('hidden');
+            document.getElementById('display-tourney-name').innerText = league.name;
+        } else {
+            document.getElementById('btn-home-dash').classList.add('hidden');
+            document.getElementById('display-tourney-name').innerText = 'CourtMaster Pro';
+        }
+    }
+
+    window.onload = () => {
+        pushHistoryTrap();
+        updateHomeUI();
+        const lastScreen = localStorage.getItem('cmp_last_screen');
+        if (match && match.isLive && !match.isPaused && league && !viewingArchive) {
+            resumeMatch();
+        } else if (lastScreen === 'dash' && league && !league.isExhibition && !viewingArchive) {
+            showDash();
+        }
+    };
+
+    function hideAll() {
+        document.querySelectorAll('.card, #scr-match').forEach(c => c.classList.add('hidden'));
+    }
+
+    function goHome() {
+        if (viewingArchive) { exitArchive(); return; }
+        localStorage.setItem('cmp_last_screen', 'home');
+        hideAll();
+        updateHomeUI();
+        document.getElementById('scr-home').classList.remove('hidden');
+    }
+
+    // --- FRANCHISE AUCTION LOGIC ---
+    function startFranchiseMode() {
+        if (league && !league.isExhibition && !confirm('Warning: Starting a new Franchise Draft will overwrite current tournament data. Proceed?')) return;
+        hideAll();
+        document.getElementById('fran-start-date').value = getTodayISO();
+        renderFranchiseInputs();
+        document.getElementById('scr-franchise-setup').classList.remove('hidden');
+    }
+
+    function renderFranchiseInputs() {
+        const raw = parseInt(document.getElementById('fran-team-count').value, 10);
+        const count = Math.min(16, Math.max(2, isNaN(raw) ? 4 : raw));
+        document.getElementById('fran-team-count').value = count;
+        let html = '';
+        for (let i = 0; i < count; i++) {
+            html += `<input type="text" id="fran-name-${i}" placeholder="Franchise ${i + 1} Name (e.g. Pune Titans)" style="margin-bottom:8px;">`;
+        }
+        document.getElementById('franchise-name-inputs').innerHTML = html;
+    }
+
+    function initFranchiseLeague() {
+        const name = document.getElementById('fran-league-name').value.trim() || 'Franchise League';
+        let aPin = document.getElementById('fran-league-pin').value.trim();
+        if (aPin && !/^\d{4}$/.test(aPin)) return alert('Error: Director PIN must be exactly 4 digits.');
+        if (!aPin) aPin = '0000';
+
+        const count = parseInt(document.getElementById('fran-team-count').value, 10);
+        if (isNaN(count) || count < 2 || count > 16) return alert('Error: Enter between 2 and 16 franchises.');
+
+        const purse = parseInt(document.getElementById('fran-budget').value, 10);
+        if (isNaN(purse) || purse <= 0) return alert('Error: Enter a valid Purse per Franchise.');
+
+        auctionState.franchises = [];
+        for (let i = 0; i < count; i++) {
+            const inputEl = document.getElementById(`fran-name-${i}`);
+            const fName = (inputEl ? inputEl.value.trim() : '') || `Franchise ${i + 1}`;
+            auctionState.franchises.push({
+                name: fName,
+                budget: purse,
+                roster: [],
+                counts: { 'Gladiator': 0, 'Spartan': 0, 'Centurion': 0 }
+            });
+        }
+
+        auctionState.enforceCaps = document.getElementById('fran-enforce-caps').checked;
+        const fRounds = Math.max(1, parseInt(document.getElementById('fran-rounds').value, 10) || 1);
+        const fStart = document.getElementById('fran-start-date').value || getTodayISO();
+        const fType = document.getElementById('fran-schedule-type').value;
+        const fPerDay = Math.max(1, parseInt(document.getElementById('fran-matches-per-day').value, 10) || 2);
+
+        league = {
+            name, adminPin: aPin, teams: [], log: [], fixtures: [],
+            rounds: fRounds, practiceRounds: 0, playoffStage: 0,
+            schedulePrefs: { startDate: fStart, type: fType, matchesPerDay: fPerDay },
+            practicePrefs: null
+        };
+        match = createEmptyMatch();
+
+        // Reset auction stage UI in case user starts a second draft in the same session
+        document.getElementById('csv-upload').value = '';
+        document.getElementById('auction-import-section').style.display = 'block';
+        document.getElementById('auction-stage').classList.add('hidden');
+
+        hideAll();
+        document.getElementById('scr-auction-room').classList.remove('hidden');
+    }
+
+    function handleCSVUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const lines = String(e.target.result || '').replace(/\r/g, '').split('\n');
+            const parsedPlayers = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                if (!lines[i].trim()) continue;
+                // Quote-safe CSV split
+                const cols = lines[i]
+                    .split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/)
+                    .map(c => c.replace(/^"|"$/g, '').replace(/""/g, '"').trim());
+                if (cols.length >= 6) {
+                    parsedPlayers.push({
+                        name: cols[0],
+                        pos: cols[1],
+                        bracket: cols[2],
+                        basePrice: Math.max(0, parseInt(cols[3], 10) || 0),
+                        skill: cols[4],
+                        photo: cols[5]
+                    });
+                }
+            }
+
+            if (parsedPlayers.length === 0) {
+                alert('No valid player rows found. Make sure the CSV has 6 columns: Name, Position, Bracket, BasePrice, Skill, Photo.');
+                event.target.value = '';
+                return;
+            }
+
+            // Fisher-Yates shuffle
+            for (let i = parsedPlayers.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [parsedPlayers[i], parsedPlayers[j]] = [parsedPlayers[j], parsedPlayers[i]];
+            }
+
+            auctionState.players = parsedPlayers;
+            auctionState.currentIndex = 0;
+            event.target.value = '';
+            document.getElementById('auction-import-section').style.display = 'none';
+            document.getElementById('auction-stage').classList.remove('hidden');
+            renderAuctionPlayer();
+        };
+        reader.readAsText(file);
+    }
+
+    function renderAuctionPlayer() {
+        renderOwnerDash();
+
+        if (auctionState.currentIndex >= auctionState.players.length) {
+            alert('Auction Complete! Proceeding to Post-Draft Processing.');
+            startPostDraft();
+            return;
+        }
+
+        const p = auctionState.players[auctionState.currentIndex];
+        document.getElementById('auc-remaining').innerText = auctionState.players.length - auctionState.currentIndex;
+        document.getElementById('auc-name').innerText = p.name;
+        document.getElementById('auc-pos').innerText = p.pos;
+        document.getElementById('auc-skill').innerText = p.skill;
+        document.getElementById('auc-price').innerText = formatINR(p.basePrice);
+
+        const photoEl = document.getElementById('auc-photo');
+        photoEl.src = p.photo || FALLBACK_PHOTO;
+
+        const badge = document.getElementById('auc-bracket');
+        badge.innerText = p.bracket;
+        badge.className = 'bracket-badge';
+        const bUpper = p.bracket.toUpperCase();
+        if (bUpper === 'GLADIATOR') badge.classList.add('badge-gladiator');
+        else if (bUpper === 'SPARTAN') badge.classList.add('badge-spartan');
+        else if (bUpper === 'CENTURION') badge.classList.add('badge-centurion');
+        else badge.classList.add('badge-default');
+
+        let dropHTML = '<option value="">Select Franchise...</option>';
+        auctionState.franchises.forEach((f, i) => {
+            let reason = '';
+            if (auctionState.enforceCaps) {
+                const bracketKey = Object.keys(AUCTION_CONFIG.limits).find(k => k.toUpperCase() === bUpper);
+                if (bracketKey && f.counts[bracketKey] >= AUCTION_CONFIG.limits[bracketKey]) reason = 'Bracket Cap';
+            }
+            if (!reason && f.roster.length >= AUCTION_CONFIG.maxRoster) reason = 'Roster Full';
+            if (!reason && f.budget < p.basePrice) reason = 'Low Purse';
+
+            dropHTML += `<option value="${i}" ${reason ? 'disabled' : ''}>${escapeHtml(f.name)}${reason ? ` (${reason})` : ''}</option>`;
+        });
+        document.getElementById('auc-winner').innerHTML = dropHTML;
+        document.getElementById('auc-amount').value = p.basePrice;
+    }
+
+    function renderOwnerDash() {
+        document.getElementById('owner-dash-container').innerHTML = auctionState.franchises.map(f => `
+            <div class="owner-box">
+                <strong style="color:white;">${escapeHtml(f.name)}</strong><br>
+                Roster: ${f.roster.length}/${AUCTION_CONFIG.maxRoster}
+                <span class="owner-purse">₹${formatINR(f.budget)}</span>
+            </div>
+        `).join('');
+    }
+
+    function sellPlayer() {
+        const fIdx = document.getElementById('auc-winner').value;
+        const amount = parseInt(document.getElementById('auc-amount').value, 10);
+        const p = auctionState.players[auctionState.currentIndex];
+
+        if (fIdx === '') return alert('Select a Winning Franchise!');
+        if (isNaN(amount) || amount < p.basePrice) return alert(`Bid must be at least ₹${formatINR(p.basePrice)}.`);
+
+        const fran = auctionState.franchises[parseInt(fIdx, 10)];
+        if (fran.budget < amount) return alert('Insufficient Funds!');
+
+        fran.budget -= amount;
+        fran.roster.push(p);
+
+        const bracketKey = Object.keys(AUCTION_CONFIG.limits).find(k => k.toUpperCase() === p.bracket.toUpperCase());
+        if (bracketKey) fran.counts[bracketKey]++;
+
+        auctionState.currentIndex++;
+        renderAuctionPlayer();
+    }
+
+    function passPlayer() {
+        if (confirm('Mark player as Unsold and skip?')) {
+            auctionState.currentIndex++;
+            renderAuctionPlayer();
+        }
+    }
+
+    // --- POST-DRAFT PROCESSING ---
+    function startPostDraft() {
+        hideAll();
+        league.teams = auctionState.franchises.map((f, i) => ({
+            name: f.name,
+            wins: 0, points: 0, setsWon: 0, setsLost: 0, rallyPointsWon: 0, rallyPointsLost: 0,
+            color: (i % 2 === 0 ? '#1a73e8' : '#d69e2e'),
+            lastLineup: null, lastLibero: null,
+            drafted_players: f.roster
+        }));
+
+        entryIdx = 0;
+        renderPostDraftTeam();
+        document.getElementById('scr-post-draft').classList.remove('hidden');
+    }
+
+    function renderPostDraftTeam() {
+        const t = league.teams[entryIdx];
+        document.getElementById('pd-team-title').innerText = `Setup: ${t.name} (${entryIdx + 1}/${league.teams.length})`;
+        document.getElementById('pd-team-color').value = t.color;
+
+        document.getElementById('btn-pd-save').innerText =
+            entryIdx === league.teams.length - 1 ? 'Finalize All Franchises →' : 'Save & Next Team →';
+
+        if (!t.drafted_players || t.drafted_players.length === 0) {
+            document.getElementById('pd-roster-container').innerHTML =
+                '<p style="color:#dc3545;">No players drafted for this franchise. You can continue now and add players via Teams → Edit on the dashboard.</p>';
+            return;
+        }
+
+        document.getElementById('pd-roster-container').innerHTML = t.drafted_players.map((p, i) => `
+            <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px; background:#f8f9fa; padding:10px; border-radius:8px; border:1px solid #ccc;">
+                <input type="text" class="pd-num" placeholder="#" style="width:55px; margin:0; text-align:center;" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+                <div style="flex:1; min-width:0; overflow-wrap:break-word;">
+                    <strong style="color:#1a73e8;">${escapeHtml(p.name)}</strong>
+                    <span style="font-size:0.8em; color:#666;">(${escapeHtml(p.pos)})</span>
+                    <input type="hidden" class="pd-name" value="${escapeHtml(p.name)}">
+                </div>
+                <label style="display:flex; align-items:center; gap:5px; font-size:0.8em; font-weight:bold; cursor:pointer; white-space:nowrap;">
+                    <input type="radio" name="pd-cap" value="${i}" ${i === 0 ? 'checked' : ''}>
+                    <span>Captain 👑</span>
+                </label>
+            </div>
+        `).join('');
+    }
+
+    function saveFranchiseTeam() {
+        const t = league.teams[entryIdx];
+        const numInputs = document.querySelectorAll('.pd-num');
+        const nameInputs = document.querySelectorAll('.pd-name');
+        const capChecked = document.querySelector('input[name="pd-cap"]:checked');
+
+        if (!capChecked && t.drafted_players.length > 0) return alert('Please select a Captain.');
+        const capIdx = capChecked ? parseInt(capChecked.value, 10) : -1;
+
+        const players = [];
+        const jerseys = new Set();
+
+        for (let i = 0; i < t.drafted_players.length; i++) {
+            const n = numInputs[i].value.trim();
+            const rawName = nameInputs[i].value.trim();
+
+            if (!n) return alert(`Player "${rawName}" needs a Jersey Number.`);
+            if (jerseys.has(n)) return alert(`Duplicate Jersey #${n} used.`);
+            jerseys.add(n);
+
+            const isCap = (i === capIdx);
+            const finalName = `#${n} ${rawName}` + (isCap ? ' 👑' : '');
+            players.push({
+                name: finalName, won: 0, kills: 0, blocks: 0, aces: 0, errors: 0,
+                num: n, n: rawName, isCaptain: isCap
+            });
+        }
+
+        if (players.length > 0 && players.length < 6) {
+            if (!confirm(`Warning: ${t.name} drafted only ${players.length} players (minimum 6 required to play a match). Continue anyway and edit the roster later from the dashboard?`)) {
+                return;
+            }
+        }
+
+        t.color = document.getElementById('pd-team-color').value;
+        t.roster = players;
+        delete t.drafted_players;
+
+        if (entryIdx < league.teams.length - 1) {
+            entryIdx++;
+            renderPostDraftTeam();
+        } else {
+            genFixtures();
+            applyAutoSchedule();
+            save();
+            showDash();
+        }
+    }
+
+    // --- STANDARD TOURNAMENT SETUP ---
+    function startNewTournament() {
+        if (league && !league.isExhibition && !confirm('Warning: Starting a new season will overwrite current data. Please Archive the current season first if you wish to save it. Proceed?')) return;
+        hideAll();
+        const today = getTodayISO();
+        document.getElementById('league-start-date').value = today;
+        document.getElementById('prac-start-date').value = today;
+        document.getElementById('scr-init').classList.remove('hidden');
+    }
+
+    function openArchives() {
+        const archives = safeJSONParse(ARCHIVE_KEY, []);
+        const html = archives.map((a, i) => `
+            <button class="player-btn" style="background:#f8f9fa; border-color:#ccc;" onclick="loadArchive(${i})">
+                ${escapeHtml(a.archiveName)}<br>
+                <span style="font-size:0.8em; font-weight:normal; color:#666;">Archived: ${escapeHtml(a.archiveDate)}</span>
+            </button>
+        `).join('');
+        document.getElementById('archive-list').innerHTML = html || '<p style="color:#666;">No archived seasons found.</p>';
+        document.getElementById('modal-archives').style.display = 'flex';
+    }
+
+    function loadArchive(i) {
+        const archives = safeJSONParse(ARCHIVE_KEY, []);
+        if (!archives[i]) return;
+        league = archives[i];
+        viewingArchive = true;
+        document.getElementById('modal-archives').style.display = 'none';
+        showDash();
+    }
+
+    function exitArchive() {
+        viewingArchive = false;
+        location.reload();
+    }
+
+    function checkAdminPin() {
+        if (!league || !league.adminPin || league.adminPin === '0000' || league.adminPin === '') return true;
+        const entered = prompt('🔒 Security Lock: Enter 4-Digit Director PIN to authorize this action:');
+        if (entered === null) return false;
+        if (entered === league.adminPin) return true;
+        alert('❌ Incorrect PIN. Access Denied.');
+        return false;
+    }
+
+    function archiveSeason() {
+        if (!checkAdminPin()) return;
+        if (confirm('Archive this season? It will be saved permanently, and the active dashboard will be cleared so you can start a new season.')) {
+            const archName = prompt('Enter a name for this Archive (e.g., Spring League 2027):', league.name);
+            if (!archName) return;
+
+            const archives = safeJSONParse(ARCHIVE_KEY, []);
+            league.archiveName = archName;
+            league.archiveDate = new Date().toLocaleDateString();
+            archives.push(league);
+            localStorage.setItem(ARCHIVE_KEY, JSON.stringify(archives));
+
+            localStorage.removeItem(DB_KEY);
+            localStorage.removeItem(MATCH_KEY);
+            alert('Season Archived Successfully!');
+            location.reload();
+        }
+    }
+
+    function initLeague() {
+        const name = document.getElementById('league-name-input').value.trim() || 'Championship Tournament';
+        const sizeVal = parseInt(document.getElementById('league-size').value, 10);
+        const roundVal = parseInt(document.getElementById('league-rounds').value, 10);
+        const sDate = document.getElementById('league-start-date').value;
+        const sType = document.getElementById('league-schedule-type').value;
+        const mPerDay = Math.max(1, parseInt(document.getElementById('league-matches-per-day').value, 10) || 1);
+
+        const pEnabled = document.getElementById('enable-practice').checked;
+        const pRounds = pEnabled ? Math.max(0, parseInt(document.getElementById('practice-rounds').value, 10) || 0) : 0;
+        const pDate = document.getElementById('prac-start-date').value;
+        const pType = document.getElementById('prac-schedule-type').value;
+        const pPerDay = Math.max(1, parseInt(document.getElementById('prac-matches-per-day').value, 10) || 1);
+
+        let aPin = document.getElementById('league-pin').value.trim();
+        if (aPin && !/^\d{4}$/.test(aPin)) return alert('Error: Director PIN must be exactly 4 digits.');
+        if (!aPin) aPin = '0000';
+
+        if (isNaN(sizeVal) || sizeVal < 2) return alert('Error: Enter a valid team count (Min 2).');
+        if (isNaN(roundVal) || roundVal < 1) return alert('Error: Enter valid round count (Min 1).');
+
+        league = {
+            name, adminPin: aPin, teams: [], log: [], fixtures: [],
+            rounds: roundVal, practiceRounds: pRounds, playoffStage: 0,
+            schedulePrefs: { startDate: sDate, type: sType, matchesPerDay: mPerDay },
+            practicePrefs: { startDate: pDate, type: pType, matchesPerDay: pPerDay }
+        };
+        for (let i = 0; i < sizeVal; i++) {
+            league.teams.push({
+                name: `Team ${i + 1}`, roster: [], wins: 0, points: 0,
+                setsWon: 0, setsLost: 0, rallyPointsWon: 0, rallyPointsLost: 0,
+                color: (i % 2 === 0 ? '#1a73e8' : '#d69e2e'), lastLineup: null, lastLibero: null
+            });
+        }
+        match = createEmptyMatch();
+        entryIdx = 0;
+        startRoster();
+    }
+
+    function openTourneySettings() {
+        if (!checkAdminPin()) return;
+        document.getElementById('edit-tourney-name').value = league.name;
+        document.getElementById('modal-tourney-settings').style.display = 'flex';
+    }
+
+    function saveTourneySettings() {
+        const n = document.getElementById('edit-tourney-name').value.trim();
+        if (n) league.name = n;
+        document.getElementById('modal-tourney-settings').style.display = 'none';
+        save();
+        showDash();
+    }
+
+    function scrapPracticeMatches() {
+        if (confirm('🚨 WARNING: This will permanently delete all UNPLAYED Practice Matches. Proceed?')) {
+            league.fixtures = league.fixtures.filter(f => !(f.type === 'Practice' && !f.done));
+            document.getElementById('modal-tourney-settings').style.display = 'none';
+            save();
+            showDash();
+        }
+    }
+
+    function editMatchTime(idx) {
+        if (viewingArchive) return;
+        if (!checkAdminPin()) return;
+        document.getElementById('edit-time-idx').value = idx;
+        document.getElementById('edit-time-input').value = '';
+        document.getElementById('modal-edit-time').style.display = 'flex';
+    }
+
+    function saveMatchTime() {
+        const idx = parseInt(document.getElementById('edit-time-idx').value, 10);
+        const rawVal = document.getElementById('edit-time-input').value;
+        if (rawVal && league.fixtures[idx]) {
+            const d = new Date(rawVal);
+            league.fixtures[idx].scheduledTime =
+                d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) +
+                ' - ' +
+                d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+            save();
+            showDash();
+        }
+        document.getElementById('modal-edit-time').style.display = 'none';
+    }
+
+    function editTeamsFromDash() {
+        if (!checkAdminPin()) return;
+        league.teams.forEach(t => delete t.roster_temp);
+        entryIdx = 0;
+        startRoster();
+    }
+
+    function startRoster() {
+        hideAll();
+        document.getElementById('scr-roster').classList.remove('hidden');
+        document.getElementById('jump-team').innerHTML = league.teams
+            .map((t, i) => `<option value="${i}">${escapeHtml(t.name)}</option>`).join('');
+        document.getElementById('roster-title').innerText = `Roster Setup ${entryIdx + 1}/${league.teams.length}`;
+        document.getElementById('entry-team-name').value = league.teams[entryIdx].name;
+        document.getElementById('entry-team-color').value = league.teams[entryIdx].color;
+        document.getElementById('jump-team').value = entryIdx;
+
+        const isMidTourney = league.fixtures && league.fixtures.length > 0;
+        const btnPrev = document.getElementById('btn-prev-team');
+        btnPrev.disabled = false;
+        if (entryIdx === 0) {
+            btnPrev.innerText = isMidTourney ? 'Cancel Edit' : 'Abort Setup';
+            btnPrev.style.background = '#dc3545';
+        } else {
+            btnPrev.innerText = '← Back';
+            btnPrev.style.background = '#6c757d';
+        }
+
+        document.getElementById('btn-save-team').innerText =
+            entryIdx === league.teams.length - 1
+                ? (isMidTourney ? 'Save & Return to Dash' : 'Finalize Registry')
+                : 'Next Team →';
+
+        let rosterHTML = '';
+        const currentRoster = league.teams[entryIdx].roster_temp || league.teams[entryIdx].roster || [];
+        for (let i = 0; i < 12; i++) {
+            const p = currentRoster[i] || { num: '', n: '' };
+            rosterHTML += `
+            <div style="display:flex; gap:8px;">
+                <input type="text" class="p-num" placeholder="#" style="width:30%" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,'')" value="${escapeHtml(p.num || '')}">
+                <input type="text" class="p-name" placeholder="Full Name" style="width:70%" value="${escapeHtml(p.n || '')}">
+            </div>`;
+        }
+        document.getElementById('roster-inputs-container').innerHTML = rosterHTML;
+    }
+
+    function jumpToTeam(idx) {
+        saveToTemp();
+        entryIdx = parseInt(idx, 10);
+        startRoster();
+    }
+
+    function prevTeam() {
+        if (entryIdx > 0) {
+            saveToTemp();
+            entryIdx--;
+            startRoster();
+        } else {
+            const isMidTourney = league && league.fixtures && league.fixtures.length > 0;
+            if (isMidTourney) {
+                league.teams.forEach(t => delete t.roster_temp);
+                showDash();
+            } else if (confirm('Abort tournament setup? All entered data will be lost.')) {
+                league = safeJSONParse(DB_KEY, null);
+                goHome();
+            }
+        }
+    }
+
+    function saveToTemp() {
+        const players = [];
+        document.querySelectorAll('#roster-inputs-container div').forEach(div => {
+            const n = div.querySelector('.p-num').value.trim();
+            const m = div.querySelector('.p-name').value.trim();
+            if (n || m) players.push({ num: n, n: m });
+        });
+        league.teams[entryIdx].name = document.getElementById('entry-team-name').value.trim() || `Team ${entryIdx + 1}`;
+        league.teams[entryIdx].color = document.getElementById('entry-team-color').value;
+        league.teams[entryIdx].roster_temp = players;
+    }
+
+    function saveTeamRoster() {
+        const players = [];
+        const jerseys = new Set();
+        const nameRegex = /^[a-zA-Z\s.'-]+$/;
+        let valid = true;
+        const oldRoster = league.teams[entryIdx].roster || [];
+
+        document.querySelectorAll('#roster-inputs-container div').forEach(div => {
+            if (!valid) return;
+            const n = div.querySelector('.p-num').value.trim();
+            const m = div.querySelector('.p-name').value.trim();
+            if (n || m) {
+                if (!n) { alert(`Validation Error: Player "${m}" is missing a jersey number.`); valid = false; }
+                else if (!m) { alert(`Validation Error: Jersey #${n} is missing a player name.`); valid = false; }
+                else if (!nameRegex.test(m) && !m.includes('👑')) { alert(`Validation Error: Names should contain letters only ("${m}").`); valid = false; }
+                else if (jerseys.has(n)) { alert(`Duplicate Error: Jersey #${n} already used on this team.`); valid = false; }
+                else {
+                    jerseys.add(n);
+                    const oldPlayer = oldRoster.find(p => String(p.num) === n);
+                    const isCap = oldPlayer ? !!oldPlayer.isCaptain : false;
+                    const display = `#${n} ${m}` + (isCap && !m.includes('👑') ? ' 👑' : '');
+                    if (oldPlayer) {
+                        players.push({
+                            name: display, won: oldPlayer.won, kills: oldPlayer.kills,
+                            blocks: oldPlayer.blocks, aces: oldPlayer.aces, errors: oldPlayer.errors,
+                            num: n, n: m, isCaptain: isCap
+                        });
+                    } else {
+                        players.push({ name: display, won: 0, kills: 0, blocks: 0, aces: 0, errors: 0, num: n, n: m, isCaptain: false });
+                    }
+                }
+            }
+        });
+
+        if (!valid) return;
+        if (players.length < 6) return alert('Roster Error: Minimum 6 players required per team.');
+
+        league.teams[entryIdx].name = document.getElementById('entry-team-name').value.trim() || league.teams[entryIdx].name;
+        league.teams[entryIdx].color = document.getElementById('entry-team-color').value;
+        league.teams[entryIdx].roster = players;
+        delete league.teams[entryIdx].roster_temp;
+
+        if (entryIdx < league.teams.length - 1) {
+            entryIdx++;
+            startRoster();
+        } else {
+            if (!league.fixtures || league.fixtures.length === 0) {
+                genFixtures();
+                applyAutoSchedule();
+            }
+            save();
+            showDash();
+        }
+    }
+
+    function genFixtures() {
+        const teams = league.teams.map((_, i) => i);
+        if (teams.length % 2 !== 0) teams.push(-1);
+        league.fixtures = [];
+
+        const addRoundRobin = (rounds, type) => {
+            for (let r = 0; r < rounds; r++) {
+                const tmp = [...teams];
+                for (let i = 0; i < tmp.length - 1; i++) {
+                    for (let j = 0; j < tmp.length / 2; j++) {
+                        if (tmp[j] !== -1 && tmp[tmp.length - 1 - j] !== -1) {
+                            league.fixtures.push({ t1: tmp[j], t2: tmp[tmp.length - 1 - j], done: false, type, scheduledTime: '' });
+                        }
+                    }
+                    tmp.splice(1, 0, tmp.pop());
+                }
+            }
+        };
+
+        if (league.practiceRounds > 0) addRoundRobin(league.practiceRounds, 'Practice');
+        addRoundRobin(league.rounds, 'Pool Play');
+    }
+
+    function calculateScheduleDates(fixtures, prefs) {
+        if (!prefs || !prefs.startDate) return;
+        const parts = prefs.startDate.split('-');
+        const currentDate = new Date(parts[0], parts[1] - 1, parts[2]);
+        let matchesToday = 0;
+        const maxPerDay = Math.max(1, prefs.matchesPerDay || 1);
+
+        fixtures.forEach(f => {
+            if (f.scheduledTime && f.done) return;
+            while (true) {
+                const day = currentDate.getDay();
+                const isWeekend = (day === 0 || day === 6);
+                if (prefs.type === 'weekdays' && isWeekend) { currentDate.setDate(currentDate.getDate() + 1); matchesToday = 0; continue; }
+                if (prefs.type === 'weekends' && !isWeekend) { currentDate.setDate(currentDate.getDate() + 1); matchesToday = 0; continue; }
+                break;
+            }
+            f.scheduledTime = currentDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+            matchesToday++;
+            if (matchesToday >= maxPerDay) {
+                currentDate.setDate(currentDate.getDate() + 1);
+                matchesToday = 0;
+            }
+        });
+    }
+
+    function applyAutoSchedule() {
+        if (league.practiceRounds > 0 && league.practicePrefs) {
+            calculateScheduleDates(league.fixtures.filter(f => f.type === 'Practice'), league.practicePrefs);
+        }
+        if (league.schedulePrefs) {
+            calculateScheduleDates(league.fixtures.filter(f => f.type !== 'Practice'), league.schedulePrefs);
+        }
+    }
+
+    function getSortedTeams() {
+        return league.teams.map((t, index) => ({
+            ...t,
+            originalIndex: index,
+            setRatio: t.setsLost === 0 ? (t.setsWon > 0 ? 999 : 0) : (t.setsWon / t.setsLost),
+            ptRatio: t.rallyPointsLost === 0 ? (t.rallyPointsWon > 0 ? 999 : 0) : (t.rallyPointsWon / t.rallyPointsLost)
+        })).sort((a, b) => {
+            if (b.wins !== a.wins) return b.wins - a.wins;
+            if (b.points !== a.points) return b.points - a.points;
+            if (b.setRatio !== a.setRatio) return b.setRatio - a.setRatio;
+            if (b.ptRatio !== a.ptRatio) return b.ptRatio - a.ptRatio;
+
+            const h2h = league.fixtures.find(f =>
+                f.done && f.type !== 'Practice' &&
+                ((f.t1 === a.originalIndex && f.t2 === b.originalIndex) || (f.t1 === b.originalIndex && f.t2 === a.originalIndex))
+            );
+            if (h2h && h2h.winnerIdx !== undefined) {
+                return Number(h2h.winnerIdx) === a.originalIndex ? -1 : 1;
+            }
+            return 0;
+        });
+    }
+
+    function showDash() {
+        if (!league || league.isExhibition) { goHome(); return; }
+        localStorage.setItem('cmp_last_screen', 'dash');
+        hideAll();
+        document.getElementById('scr-dash').classList.remove('hidden');
+
+        document.getElementById('dash-tourney-name').innerText = league.name + (viewingArchive ? ' (ARCHIVED)' : '');
+        document.getElementById('archive-banner').style.display = viewingArchive ? 'flex' : 'none';
+        document.getElementById('dash-action-buttons').style.display = viewingArchive ? 'none' : 'block';
+        document.getElementById('btn-edit-teams').style.display = viewingArchive ? 'none' : 'inline-block';
+        document.getElementById('btn-edit-tourney').style.display = viewingArchive ? 'none' : 'inline-block';
+        document.getElementById('dash-danger-buttons').style.display = viewingArchive ? 'none' : 'flex';
+        document.getElementById('btn-publish-data').style.display = viewingArchive ? 'none' : 'block';
+        document.getElementById('publish-data-note').style.display = viewingArchive ? 'none' : 'block';
+        document.getElementById('hdr-action-prac').style.display = viewingArchive ? 'none' : 'table-cell';
+        document.getElementById('hdr-action-off').style.display = viewingArchive ? 'none' : 'table-cell';
+
+        const pracRows = [];
+        const offRows = [];
+        let poolCounter = 1;
+
+        league.fixtures.forEach((f, i) => {
+            let label = f.type === 'Practice' ? 'Practice Match' : (f.type === 'Pool Play' ? `Match ${poolCounter++}` : f.type);
+
+            let timeUI = f.scheduledTime
+                ? `<span style="color:#555; font-size:0.9em; cursor:pointer; border-bottom:1px dashed #ccc;" onclick="editMatchTime(${i})" title="Tap to Edit Time">${escapeHtml(f.scheduledTime)}</span>`
+                : `<span style="color:#999; font-size:0.8em; cursor:pointer; border-bottom:1px dashed #999;" onclick="editMatchTime(${i})">Set Time</span>`;
+            if (f.done) timeUI = '<span style="color:#28a745;">Played ✅</span>';
+
+            const isLiveMatch = (match.isLive && match.currentFixture === i);
+            const rowStyle = isLiveMatch ? 'style="background-color:#e8f5e9; border-left:4px solid #28a745;"' : '';
+
+            let actionBtn = '';
+            if (!viewingArchive) {
+                if (isLiveMatch) {
+                    actionBtn = '<button class="btn btn-green" style="width:auto; padding:8px 15px; margin:0; animation:pulse 1.5s infinite;" onclick="resumeMatch()">Resume</button>';
+                } else if (!f.done) {
+                    actionBtn = `<button class="btn btn-blue" style="width:auto; padding:8px 15px; margin:0;" onclick="startFixture(${i})" ${match.isLive ? 'disabled' : ''}>Play</button>`;
+                }
+            }
+
+            const actionCol = viewingArchive ? '' : `<td>${actionBtn}</td>`;
+            const rowHTML = `<tr ${rowStyle}>
+                <td><strong>${escapeHtml(label)}</strong>:<br>${escapeHtml(league.teams[f.t1].name)} <span style="color:#666; font-size:0.8em;">vs</span> ${escapeHtml(league.teams[f.t2].name)}</td>
+                <td>${timeUI}</td>
+                ${actionCol}
+            </tr>`;
+
+            if (f.type === 'Practice') pracRows.push(rowHTML);
+            else offRows.push(rowHTML);
+        });
+
+        document.getElementById('practice-body').innerHTML = pracRows.join('');
+        document.getElementById('fixture-body').innerHTML = offRows.join('');
+        document.getElementById('practice-table-container').style.display = pracRows.length > 0 ? 'block' : 'none';
+
+        const sorted = getSortedTeams();
+        document.getElementById('team-body').innerHTML = sorted.map(t => `
+            <tr>
+                <td>${escapeHtml(t.name)}</td>
+                <td>${t.wins}</td>
+                <td>${t.points}</td>
+                <td>${t.setRatio === 999 ? 'MAX' : t.setRatio.toFixed(2)}</td>
+                <td>${t.ptRatio === 999 ? 'MAX' : t.ptRatio.toFixed(2)}</td>
+            </tr>
+        `).join('');
+
+        const players = [];
+        league.teams.forEach(t => t.roster.forEach(pl => players.push({ ...pl, teamName: t.name })));
+        players.sort((a, b) => b.won - a.won);
+        document.getElementById('leader-body').innerHTML = players.slice(0, 15).map(x => `
+            <tr>
+                <td>${escapeHtml(x.name)}</td>
+                <td>${escapeHtml(x.teamName)}</td>
+                <td class="win-pt">${x.won}</td>
+                <td>${x.kills}</td>
+                <td>${x.blocks}</td>
+                <td>${x.aces}</td>
+                <td class="lose-pt">${x.errors}</td>
+            </tr>
+        `).join('');
+
+        document.getElementById('log-body').innerHTML = league.log.length
+            ? league.log.map(l => `<tr><td>${escapeHtml(l.m)}</td><td>${escapeHtml(l.s)}</td><td class="win-pt">${escapeHtml(l.w)}</td><td>${escapeHtml(l.t)}</td></tr>`).join('')
+            : '<tr><td colspan="4">No match history.</td></tr>';
+
+        if (!viewingArchive) {
+            const allPoolsDone = league.fixtures.filter(f => f.type === 'Pool Play').every(f => f.done);
+            const btnPlayoffs = document.getElementById('btn-generate-playoffs');
+            if (allPoolsDone && league.playoffStage === 0 && league.teams.length >= 2 && league.fixtures.some(f => f.type === 'Pool Play')) {
+                btnPlayoffs.classList.remove('hidden');
+            } else {
+                btnPlayoffs.classList.add('hidden');
+            }
+
+            const allFixturesDone = league.fixtures.length > 0 && league.fixtures.every(f => f.done);
+            const btnArchive = document.getElementById('btn-archive-season');
+            if (btnArchive) {
+                btnArchive.disabled = !allFixturesDone;
+                btnArchive.style.opacity = allFixturesDone ? '1' : '0.5';
+                btnArchive.innerText = allFixturesDone ? '📂 Archive & End Season' : '🔒 Archive Season (Finish All Matches)';
+            }
+        }
+    }
+
+    function generatePlayoffs() {
+        const sorted = getSortedTeams();
+        if (league.teams.length >= 4) {
+            league.fixtures.push({ t1: sorted[0].originalIndex, t2: sorted[3].originalIndex, done: false, type: 'Semi-Final 1', scheduledTime: '' });
+            league.fixtures.push({ t1: sorted[1].originalIndex, t2: sorted[2].originalIndex, done: false, type: 'Semi-Final 2', scheduledTime: '' });
+            league.playoffStage = 1;
+        } else if (league.teams.length >= 2) {
+            league.fixtures.push({ t1: sorted[0].originalIndex, t2: sorted[1].originalIndex, done: false, type: 'Championship', scheduledTime: '' });
+            league.playoffStage = 2;
+        }
+        applyAutoSchedule();
+        save();
+        showDash();
+    }
+
+    function checkPlayoffTriggers() {
+        if (league.playoffStage === 1) {
+            const sf1 = league.fixtures.find(f => f.type === 'Semi-Final 1');
+            const sf2 = league.fixtures.find(f => f.type === 'Semi-Final 2');
+            if (sf1 && sf1.done && sf2 && sf2.done && !league.fixtures.some(f => f.type === 'Championship')) {
+                league.fixtures.push({ t1: sf1.winnerIdx, t2: sf2.winnerIdx, done: false, type: 'Championship', scheduledTime: '' });
+                league.playoffStage = 2;
+                applyAutoSchedule();
+            }
+        }
+    }
+
+    function startFixture(idx) {
+        match.currentFixture = idx;
+        prepMatch(league.fixtures[idx].t1, league.fixtures[idx].t2);
+    }
+
+    function cancelMatchSetup() {
+        if (league && league.isExhibition) {
+            goHome();
+            return;
+        }
+        if (!match.isLive) match.currentFixture = null;
+        showDash();
+    }
+
+    function startCustomMatch() {
+        match.currentFixture = null;
+        prepMatch(0, 1);
+    }
+
+    function prepMatch(t1 = 0, t2 = 1) {
+        hideAll();
+        document.getElementById('scr-setup').classList.remove('hidden');
+
+        const teamOpts = league.teams.map((t, i) => `<option value="${i}">${escapeHtml(t.name)}</option>`).join('');
+        document.getElementById('sel-t1').innerHTML = teamOpts;
+        document.getElementById('sel-t2').innerHTML = teamOpts;
+        document.getElementById('sel-t1').value = t1;
+        document.getElementById('sel-t2').value = t2;
+
+        const isOfficial = match.currentFixture !== null;
+        document.getElementById('sel-t1').disabled = isOfficial;
+        document.getElementById('sel-t2').disabled = isOfficial;
+
+        if (isOfficial) {
+            match.isScrimmage = (league.fixtures[match.currentFixture].type === 'Practice');
+        } else {
+            match.isScrimmage = !(league && league.isExhibition);
+        }
+
+        const sn = match.sets.t1 + match.sets.t2 + 1;
+        document.getElementById('toss-box').style.display = (sn === 1 || (sn === match.maxSets && match.maxSets > 1)) ? 'block' : 'none';
+        document.getElementById('match-config-row').style.display = (sn === 1) ? 'flex' : 'none';
+
+        const btnStart = document.getElementById('btn-start-match');
+        const btnCancel = document.getElementById('btn-cancel-match');
+        if (sn === 1) {
+            btnStart.innerText = 'LIT THE COURT';
+            btnCancel.innerText = league.isExhibition ? 'Cancel / Back Home' : 'Cancel / Back to Schedule';
+        } else {
+            btnStart.innerText = 'PROCEED TO NEXT SET';
+            btnCancel.innerText = league.isExhibition ? 'Cancel / Back Home' : '⏸️ Pause to Dashboard';
+        }
+
+        setTeamColor('t1');
+        setTeamColor('t2');
+        buildLineupUI('t1', true);
+        buildLineupUI('t2', true);
+        syncToss();
+    }
+
+    function setTeamColor(side) {
+        const t = league.teams[parseInt(document.getElementById('sel-' + side).value, 10)];
+        document.getElementById('col-' + side).value = t.color || (side === 't1' ? '#1a73e8' : '#d69e2e');
+        updateColors();
+    }
+
+    function applyTeamDefaults(side) {
+        setTeamColor(side);
+        buildLineupUI(side, false);
+        syncToss();
+    }
+
+    function syncToss() {
+        const n1 = league.teams[parseInt(document.getElementById('sel-t1').value, 10)].name;
+        const n2 = league.teams[parseInt(document.getElementById('sel-t2').value, 10)].name;
+        document.getElementById('coin-t1').innerText = n1;
+        document.getElementById('coin-t2').innerText = n2;
+        document.getElementById('toss-winner').innerHTML = `<option value="t1">${escapeHtml(n1)}</option><option value="t2">${escapeHtml(n2)}</option>`;
+        document.getElementById('rad-lbl-t1').innerText = n1;
+        document.getElementById('rad-lbl-t2').innerText = n2;
+        handleTossChange();
+    }
+
+    function buildLineupUI(side, preserveState = false) {
+        const t = league.teams[parseInt(document.getElementById('sel-' + side).value, 10)];
+        let html = '';
+        for (let i = 0; i < 6; i++) {
+            const opts = t.roster.map((p, idx) => {
+                let isSelected = false;
+                if (preserveState && match.startingCourt && match.startingCourt[side] && match.startingCourt[side].length === 6) {
+                    isSelected = (match.startingCourt[side][i] === p.name);
+                } else if (!preserveState && t.lastLineup && t.lastLineup.length === 6) {
+                    isSelected = (t.lastLineup[i] === p.name);
+                } else {
+                    isSelected = (idx === i);
+                }
+                return `<option value="${escapeHtml(p.name)}" ${isSelected ? 'selected' : ''}>${escapeHtml(p.name)}</option>`;
+            }).join('');
+            html += `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;"><span style="font-weight:bold; font-size:0.85em; width:40px;">P${i + 1}:</span><select class="${side}-lup" style="margin:0;">${opts}</select></div>`;
+        }
+        document.getElementById('lineup-' + side).innerHTML = html;
+
+        const libOpts = t.roster.map(p => {
+            let isLibSelected = false;
+            if (preserveState && match.libs && match.libs[side] === p.name) isLibSelected = true;
+            else if (!preserveState && t.lastLibero === p.name) isLibSelected = true;
+            return `<option value="${escapeHtml(p.name)}" ${isLibSelected ? 'selected' : ''}>${escapeHtml(p.name)}</option>`;
+        }).join('');
+        document.getElementById('lib-' + side).innerHTML = `<option value="">None</option>${libOpts}`;
+    }
+
+    function flipDigitalCoin() {
+        if (isFlipping) return;
+        isFlipping = true;
+        const res = Math.random() < 0.5 ? 't1' : 't2';
+        const coin = document.getElementById('digital-coin');
+        coin.style.transform = `rotateY(${1800 + (res === 't1' ? 0 : 180)}deg)`;
+        setTimeout(() => {
+            document.getElementById('toss-winner').value = res;
+            handleTossChange();
+            isFlipping = false;
+            coin.style.transition = 'none';
+            coin.style.transform = `rotateY(${res === 't1' ? 0 : 180}deg)`;
+            setTimeout(() => { coin.style.transition = 'transform 2s cubic-bezier(0.175, 0.885, 0.32, 1.275)'; }, 50);
+        }, 2000);
+    }
+
+    function handleTossChange() {
+        const w = document.getElementById('toss-winner').value;
+        const c = document.getElementById('toss-choice').value;
+        const loser = (w === 't1') ? 't2' : 't1';
+        if (c === 'court') {
+            document.getElementById('srv-note').innerHTML = 'Winner chose Side.<br><span style="color:#d93025;">Loser picks Action. Select server below.</span>';
+        } else {
+            document.getElementById(`rad-${c === 'serve' ? w : loser}`).checked = true;
+            const winName = league.teams[parseInt(document.getElementById('sel-' + w).value, 10)].name;
+            document.getElementById('srv-note').innerText = `(${winName} won toss)`;
+        }
+    }
+
+    function updateColors() {
+        match.colors.t1 = document.getElementById('col-t1').value;
+        match.colors.t2 = document.getElementById('col-t2').value;
+        document.getElementById('setup-card-t1').style.borderTopColor = match.colors.t1;
+        document.getElementById('setup-card-t2').style.borderTopColor = match.colors.t2;
+    }
+
+    function launchMatch() {
+        const t1S = Array.from(document.querySelectorAll('.t1-lup')).map(s => s.value);
+        const t2S = Array.from(document.querySelectorAll('.t2-lup')).map(s => s.value);
+        if (new Set(t1S).size !== 6 || new Set(t2S).size !== 6) {
+            return alert('Lineup Error: Ensure 6 unique players are selected per side.');
+        }
+
+        match.t1Idx = parseInt(document.getElementById('sel-t1').value, 10);
+        match.t2Idx = parseInt(document.getElementById('sel-t2').value, 10);
+
+        const sn = match.sets.t1 + match.sets.t2 + 1;
+        if (sn === 1) {
+            match.maxSets = parseInt(document.getElementById('match-len').value, 10);
+            match.decidingScore = parseInt(document.getElementById('deciding-len').value, 10);
+            match.accumulatedTime = 0;
+            match.isSwapped = false;
+            match.firstServers = [];
+            match.history = [];
+        }
+
+        const srvEl = document.querySelector('input[name="srv"]:checked');
+        const srv = srvEl ? srvEl.value : 't1';
+        match.firstServers.push(srv);
+
+        match.startingCourt = { t1: [...t1S], t2: [...t2S] };
+        match.court.t1 = t1S.map(n => ({ name: n }));
+        match.court.t2 = t2S.map(n => ({ name: n }));
+        match.libs = { t1: document.getElementById('lib-t1').value, t2: document.getElementById('lib-t2').value };
+
+        league.teams[match.t1Idx].lastLineup = [...t1S];
+        league.teams[match.t1Idx].lastLibero = match.libs.t1;
+        league.teams[match.t2Idx].lastLineup = [...t2S];
+        league.teams[match.t2Idx].lastLibero = match.libs.t2;
+
+        match.score = { t1: 0, t2: 0 };
+        match.timeouts = { t1: 0, t2: 0 };
+        match.subs = { t1: 0, t2: 0 };
+        match.winner = srv;
+        match.swappedAt8 = false;
+        match.isLive = true;
+        match.isPaused = false;
+        match.startTime = Date.now();
+        libAlerted = { t1: false, t2: false };
+
+        requestWakeLock();
+        resumeMatch();
+    }
+
+    function abortMatch() {
+        if (confirm('Abort match? This will completely erase the current match data.')) {
+            clearInterval(timerInt);
+            match.isLive = false;
+            match.isPaused = false;
+            match.history = [];
+            if (league && league.isExhibition) {
+                endExhibition();
+                return;
+            }
+            match.sets = { t1: 0, t2: 0 };
+            localStorage.removeItem(MATCH_KEY);
+            localStorage.setItem('cmp_last_screen', 'dash');
+            save();
+            showDash();
+        }
+    }
+
+    function forfeitMatch() {
+        document.getElementById('forfeit-select').innerHTML = `
+            <option value="1">${escapeHtml(league.teams[match.t1Idx].name)}</option>
+            <option value="2">${escapeHtml(league.teams[match.t2Idx].name)}</option>
+        `;
+        document.getElementById('modal-forfeit').style.display = 'flex';
+    }
+
+    function confirmForfeit() {
+        const fTeam = document.getElementById('forfeit-select').value;
+        document.getElementById('modal-forfeit').style.display = 'none';
+
+        clearInterval(timerInt);
+        const win = fTeam === '1' ? 't2' : 't1';
+        match.sets[win] = Math.ceil(match.maxSets / 2);
+
+        if (league && league.isExhibition) {
+            league.teams[match[win + 'Idx']].setsWon = match.sets[win];
+            match.isLive = false;
+            showExhibitionBoxScore();
+            return;
+        }
+
+        if (!match.isScrimmage) {
+            league.teams[match[win + 'Idx']].wins++;
+            league.teams[match[win + 'Idx']].points += 3;
+            if (match.currentFixture !== null) {
+                league.fixtures[match.currentFixture].done = true;
+                league.fixtures[match.currentFixture].winnerIdx = match[win + 'Idx'];
+            }
+            league.log.push({
+                m: `${league.teams[match.t1Idx].name} vs ${league.teams[match.t2Idx].name}`,
+                s: 'FORFEIT',
+                w: league.teams[match[win + 'Idx']].name,
+                t: 'N/A'
+            });
+        } else if (match.currentFixture !== null) {
+            league.fixtures[match.currentFixture].done = true;
+        }
+
+        checkPlayoffTriggers();
+        match.isLive = false;
+        match.sets = { t1: 0, t2: 0 };
+        match.history = [];
+        localStorage.removeItem(MATCH_KEY);
+        save();
+        alert('Match Forfeited successfully. Official points awarded to the winner.');
+        showDash();
+    }
+
+    function pauseToDash() {
+        if (league && league.isExhibition) {
+            if (confirm('Exit this Exhibition Match? Stats will not be saved.')) endExhibition();
+            return;
+        }
+        match.isPaused = true;
+        if (match.startTime) {
+            match.accumulatedTime = (match.accumulatedTime || 0) + Math.floor((Date.now() - match.startTime) / 1000);
+        }
+        clearInterval(timerInt);
+        saveState();
+        showDash();
+    }
+
+    function resumeMatch() {
+        match.isPaused = false;
+        localStorage.setItem('cmp_last_screen', 'match');
+        history.pushState({ matchActive: true }, '');
+
+        hideAll();
+        document.getElementById('scr-match').classList.remove('hidden');
+        document.getElementById('m-name-t1').innerText = league.teams[match.t1Idx].name;
+        document.getElementById('m-name-t1').style.backgroundColor = match.colors.t1;
+        document.getElementById('m-name-t2').innerText = league.teams[match.t2Idx].name;
+        document.getElementById('m-name-t2').style.backgroundColor = match.colors.t2;
+
+        document.getElementById('main-scoreboard').classList.toggle('swapped', !!match.isSwapped);
+
+        match.startTime = Date.now();
+        render();
+
+        if (timerInt) clearInterval(timerInt);
+        timerInt = setInterval(() => {
+            const sec = (match.accumulatedTime || 0) + Math.floor((Date.now() - match.startTime) / 1000);
+            document.getElementById('set-timer').innerText =
+                Math.floor(sec / 60).toString().padStart(2, '0') + ':' + (sec % 60).toString().padStart(2, '0');
+        }, 1000);
+    }
+
+    function swapSides() {
+        match.isSwapped = !match.isSwapped;
+        document.getElementById('main-scoreboard').classList.toggle('swapped', match.isSwapped);
+        save();
+    }
+
+    function useTimeout(s) {
+        if (match.timeouts[s] >= 2) return alert('Timeout limit (2 per set) reached!');
+        saveState();
+        match.timeouts[s]++;
+        render();
+        document.getElementById('to-team-name').innerText = league.teams[match[s + 'Idx']].name;
+        document.getElementById('to-timer-display').innerText = '30';
+        document.getElementById('modal-timeout').style.display = 'flex';
+        let tl = 30;
+        clearInterval(timeoutInt);
+        timeoutInt = setInterval(() => {
+            tl--;
+            document.getElementById('to-timer-display').innerText = tl;
+            if (tl <= 0) endTimeout();
+        }, 1000);
+    }
+
+    function endTimeout() {
+        clearInterval(timeoutInt);
+        document.getElementById('modal-timeout').style.display = 'none';
+    }
+
+    function openPtModal(s) {
+        activeSide = s;
+        let btnHTML = `
+            <button class="player-btn" onclick="setPtAction('Kill')">💥 Spike / Tip (Kill)</button>
+            <button class="player-btn" onclick="setPtAction('Block')">🧱 Block Point</button>
+        `;
+        if (match.winner === s) {
+            btnHTML += '<button class="player-btn" onclick="setPtAction(\'Ace\')">🎯 Service Ace</button>';
+        }
+        btnHTML += '<button class="player-btn" style="background:#fff5f5; border-color:#c53030; color:#c53030;" onclick="setPtAction(\'Error\')">❌ Opponent Error</button>';
+        document.getElementById('dynamic-pt-buttons').innerHTML = btnHTML;
+        document.getElementById('modal-pt-type').style.display = 'flex';
+    }
+
+    function goBackToPtType() {
+        document.getElementById('modal-pt-player').style.display = 'none';
+        document.getElementById('modal-pt-type').style.display = 'flex';
+    }
+
+    function setPtAction(act) {
+        activeAction = act;
+        document.getElementById('modal-pt-type').style.display = 'none';
+
+        if (act === 'Ace') {
+            if (match.winner && activeSide !== match.winner) {
+                alert('Rule Violation: The receiving team cannot legally score a Service Ace!');
+                document.getElementById('modal-pt-type').style.display = 'flex';
+                return;
+            }
+            const sName = match.court[activeSide][0].name;
+            if (sName === match.libs[activeSide]) {
+                alert('Rule Violation: Libero cannot serve for an Ace!');
+                document.getElementById('modal-pt-type').style.display = 'flex';
+                return;
+            }
+            finalizePoint(sName, activeSide);
+        } else {
+            const targetTeam = act === 'Error' ? (activeSide === 't1' ? 't2' : 't1') : activeSide;
+            const listEl = document.getElementById('pt-player-list');
+            listEl.innerHTML = '';
+            match.court[targetTeam].forEach(p => {
+                const btn = document.createElement('button');
+                btn.className = 'player-btn';
+                btn.textContent = p.name;
+                btn.addEventListener('click', () => finalizePoint(p.name, targetTeam));
+                listEl.appendChild(btn);
+            });
+            document.getElementById('modal-pt-player').style.display = 'flex';
+        }
+    }
+
+    function finalizePoint(pName, pSide) {
+        const pIdx = match.court[pSide].findIndex(p => p.name === pName);
+
+        if (activeAction === 'Block' && (pIdx === 0 || pIdx === 4 || pIdx === 5)) {
+            return alert('Rule Violation: Back-row player cannot score via Block!');
+        }
+        if (pName === match.libs[pSide] && (activeAction === 'Kill' || activeAction === 'Block')) {
+            return alert('Rule Violation: Libero cannot legally score via Kill or Block!');
+        }
+
+        saveState();
+        if (!match.isScrimmage) {
+            const t = league.teams[match[pSide + 'Idx']];
+            const p = t.roster.find(x => x.name === pName);
+            if (p) {
+                if (activeAction === 'Error') p.errors++;
+                else {
+                    p.won++;
+                    if (activeAction === 'Kill') p.kills++;
+                    if (activeAction === 'Block') p.blocks++;
+                    if (activeAction === 'Ace') p.aces++;
+                }
+            }
+        }
+
+        if (match.winner && match.winner !== activeSide) {
+            match.court[activeSide].push(match.court[activeSide].shift());
+        }
+
+        match.score[activeSide]++;
+        match.winner = activeSide;
+        document.getElementById('modal-pt-player').style.display = 'none';
+        render();
+        checkWin();
+    }
+
+    function render() {
+        ['t1', 't2'].forEach(s => {
+            document.getElementById('m-score-' + s).innerText = match.score[s];
+            document.getElementById('m-sets-' + s).innerText = `Sets: ${match.sets[s]}`;
+            document.getElementById('m-subs-' + s).innerText = `Subs: ${match.subs[s]}/6`;
+            document.getElementById('m-to-' + s).innerText = `T.O: ${match.timeouts[s]}/2`;
+
+            document.getElementById('m-disp-' + s).innerHTML = match.court[s].map((p, i) => `
+                <div class="rot-item">
+                    <span class="rot-name ${p.name === match.libs[s] ? 'libero-text' : ''}">${(i === 0 && match.winner === s) ? '🏐' : ''} ${escapeHtml(p.name)}</span>
+                    <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                        <span class="badge ${i >= 1 && i <= 3 ? 'fr' : 'br'}">${posNames[i]}</span>
+                        <button class="btn" style="width:auto; margin:0; padding:5px 10px; font-size:0.7em; background:#f8f9fa; border:1px solid #ccc; color:#333;" onclick="openSub('${s}',${i})">SUB</button>
+                    </div>
+                </div>
+            `).join('');
+
+            if (match.winner === s && match.court[s][0] && match.court[s][0].name === match.libs[s] && !libAlerted[s]) {
+                document.getElementById('lib-alert-txt').innerText = `${match.libs[s]} is in Pos 1 (Serving). Please sub them out.`;
+                document.getElementById('lib-alert-modal').style.display = 'flex';
+                libAlerted[s] = true;
+            } else if (match.winner !== s || !match.court[s][0] || match.court[s][0].name !== match.libs[s]) {
+                libAlerted[s] = false;
+            }
+        });
+        save();
+    }
+
+    function openSub(side, idx) {
+        activeSide = side;
+        activeSubIdx = idx;
+        const t = league.teams[match[side + 'Idx']];
+        const onCourt = match.court[side].map(p => p.name);
+        const bench = t.roster.filter(p => !onCourt.includes(p.name));
+        if (bench.length === 0) return alert('No bench players available to substitute.');
+        document.getElementById('sub-select').innerHTML = bench
+            .map(p => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`).join('');
+        document.getElementById('modal-sub').style.display = 'flex';
+    }
+
+    function confirmSub() {
+        const pName = document.getElementById('sub-select').value;
+        if (!pName) return;
+        if (pName !== match.libs[activeSide] && match.court[activeSide][activeSubIdx].name !== match.libs[activeSide]) {
+            if (match.subs[activeSide] >= 6) return alert('Substitution Limit (6 per set) reached!');
+            match.subs[activeSide]++;
+        }
+        saveState();
+        match.court[activeSide][activeSubIdx] = { name: pName };
+        document.getElementById('modal-sub').style.display = 'none';
+        render();
+    }
+
+    function checkWin() {
+        const s1 = match.score.t1, s2 = match.score.t2;
+        const sn = match.sets.t1 + match.sets.t2 + 1;
+        const target = (match.maxSets === 1 || sn === match.maxSets) ? match.decidingScore : 25;
+        const swap = (target === 15) ? 8 : 13;
+
+        if (sn === match.maxSets && match.maxSets > 1 && (s1 === swap || s2 === swap) && !match.swappedAt8) {
+            alert(`Point ${swap} Reached! AUTOMATIC COURT SWAP.`);
+            match.swappedAt8 = true;
+            swapSides();
+        }
+
+        if ((s1 >= target || s2 >= target) && Math.abs(s1 - s2) >= 2) {
+            const win = s1 > s2 ? 't1' : 't2';
+            const lose = s1 > s2 ? 't2' : 't1';
+
+            setTimeout(() => {
+                if (!match.isLive) return;
+                const winName = league.teams[match[win + 'Idx']].name;
+                const isMatchOver = (match.sets[win] + 1 >= Math.ceil(match.maxSets / 2));
+                const msg = isMatchOver
+                    ? `🏆 MATCH POINT OVER! ${winName} wins the Match!\n\nClick OK to finalize. Click Cancel to UNDO the last point.`
+                    : `🏐 SET POINT OVER! ${winName} wins the Set!\n\nClick OK to confirm. Click Cancel to UNDO the last point.`;
+
+                if (confirm(msg)) {
+                    match.sets[win]++;
+                    if (!match.isScrimmage) {
+                        league.teams[match[win + 'Idx']].setsWon++;
+                        league.teams[match[lose + 'Idx']].setsLost++;
+                        league.teams[match.t1Idx].rallyPointsWon += s1;
+                        league.teams[match.t1Idx].rallyPointsLost += s2;
+                        league.teams[match.t2Idx].rallyPointsWon += s2;
+                        league.teams[match.t2Idx].rallyPointsLost += s1;
+                        league.log.push({
+                            m: `${league.teams[match.t1Idx].name} vs ${league.teams[match.t2Idx].name}`,
+                            s: `${s1}-${s2}`,
+                            w: league.teams[match[win + 'Idx']].name,
+                            t: document.getElementById('set-timer').innerText
+                        });
+                    }
+                    if (isMatchOver) finishMatch(win);
+                    else nextSet();
+                } else {
+                    undo();
+                }
+            }, 50);
+        }
+    }
+
+    function finishMatch(win) {
+        clearInterval(timerInt);
+        if (!match.isScrimmage) {
+            const lose = win === 't1' ? 't2' : 't1';
+            league.teams[match[win + 'Idx']].wins++;
+
+            const max = match.maxSets;
+            const lSets = match.sets[lose];
+            if ((max === 5 && lSets === 2) || (max === 3 && lSets === 1)) {
+                league.teams[match[win + 'Idx']].points += 2;
+                league.teams[match[lose + 'Idx']].points += 1;
+            } else {
+                league.teams[match[win + 'Idx']].points += 3;
+            }
+
+            if (match.currentFixture !== null) {
+                league.fixtures[match.currentFixture].done = true;
+                league.fixtures[match.currentFixture].winnerIdx = match[win + 'Idx'];
+            }
+            checkPlayoffTriggers();
+        } else if (match.currentFixture !== null) {
+            league.fixtures[match.currentFixture].done = true;
+        }
+
+        match.isLive = false;
+        match.sets = { t1: 0, t2: 0 };
+        match.history = [];
+        localStorage.removeItem(MATCH_KEY);
+        save();
+
+        if (league.isExhibition) {
+            showExhibitionBoxScore();
+        } else {
+            alert('Match Saved to Dashboard!');
+            showDash();
+        }
+    }
+
+    function nextSet() {
+        alert('Set Over! Please confirm lineups for the next set.');
+        match.score = { t1: 0, t2: 0 };
+        match.subs = { t1: 0, t2: 0 };
+        match.timeouts = { t1: 0, t2: 0 };
+        match.winner = null;
+        match.isSwapped = !match.isSwapped;
+
+        prepMatch(match.t1Idx, match.t2Idx);
+        const nextIdx = match.sets.t1 + match.sets.t2;
+        const prevS = match.firstServers[nextIdx - 1];
+        if (nextIdx + 1 < match.maxSets) {
+            document.getElementById(`rad-${prevS === 't1' ? 't2' : 't1'}`).checked = true;
+            document.getElementById('srv-note').innerText = '(Server Auto-Alternated)';
+        } else {
+            document.getElementById('srv-note').innerText = 'Deciding Set: Conduct Coin Toss';
+        }
+    }
+
+    function exportCSV() {
+        const teamLines = league.teams.map(t =>
+            [t.name, t.wins, t.points, t.setsWon, t.setsLost, t.rallyPointsWon, t.rallyPointsLost].map(csvCell).join(',')
+        ).join('\n');
+        const playerLines = league.teams.map(t =>
+            t.roster.map(p => [p.name, t.name, p.won, p.kills, p.blocks, p.aces, p.errors].map(csvCell).join(',')).join('\n')
+        ).join('\n');
+        const csv = 'TEAM STANDINGS\nTeam,Wins,Points,SetsWon,SetsLost,PtsWon,PtsLost\n' + teamLines +
+            '\n\nPLAYER ANALYTICS\nPlayer,Team,Pts,Kills,Blocks,Aces,Errors\n' + playerLines;
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Tournament_Stats.csv';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportBackup() {
+        if (!league) return alert('No active tournament to export.');
+        const data = { league, match };
+        const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `CourtMaster_Backup_${getTodayISO()}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function buildPublicSnapshot() {
+        const cleanTeams = (league.teams || []).map(t => ({
+            name: t.name,
+            color: t.color || '#1a73e8',
+            wins: Number(t.wins || 0),
+            points: Number(t.points || 0),
+            setsWon: Number(t.setsWon || 0),
+            setsLost: Number(t.setsLost || 0),
+            rallyPointsWon: Number(t.rallyPointsWon || 0),
+            rallyPointsLost: Number(t.rallyPointsLost || 0),
+            roster: (t.roster || []).map(p => ({
+                name: p.name,
+                num: p.num,
+                isCaptain: !!p.isCaptain,
+                won: Number(p.won || 0),
+                kills: Number(p.kills || 0),
+                blocks: Number(p.blocks || 0),
+                aces: Number(p.aces || 0),
+                errors: Number(p.errors || 0)
+            }))
+        }));
+
+        const cleanFixtures = (league.fixtures || []).map(f => {
+            const item = {
+                t1: Number(f.t1),
+                t2: Number(f.t2),
+                done: !!f.done,
+                type: f.type,
+                scheduledTime: f.scheduledTime || ''
+            };
+            if (f.winnerIdx !== undefined) item.winnerIdx = Number(f.winnerIdx);
+            return item;
+        });
+
+        const cleanLog = (league.log || []).map(l => ({
+            m: l.m,
+            s: l.s,
+            w: l.w,
+            t: l.t
+        }));
+
+        const snapshot = {
+            schemaVersion: 1,
+            lastUpdated: new Date().toISOString(),
+            name: league.name,
+            rounds: Number(league.rounds || 1),
+            playoffStage: Number(league.playoffStage || 0),
+            teams: cleanTeams,
+            fixtures: cleanFixtures,
+            log: cleanLog
+        };
+
+        if (match && match.isLive && !league.isExhibition) {
+            snapshot.liveMatch = {
+                t1Idx: Number(match.t1Idx),
+                t2Idx: Number(match.t2Idx),
+                sets: { t1: Number(match.sets.t1 || 0), t2: Number(match.sets.t2 || 0) },
+                score: { t1: Number(match.score.t1 || 0), t2: Number(match.score.t2 || 0) },
+                colors: { t1: match.colors.t1 || '#1a73e8', t2: match.colors.t2 || '#d69e2e' },
+                isPaused: !!match.isPaused
+            };
+        }
+        return snapshot;
+    }
+
+    function publishLiveData() {
+        if (!league || league.isExhibition) return alert('No active tournament to publish.');
+        const snapshot = buildPublicSnapshot();
+        const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'data.json';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        alert('data.json downloaded!\n\nUpload and replace data.json in your GitHub courtmaster repository. Players will see the updated fixtures, standings, and stats on viewer.html once Pages deploys (~1 minute).');
+    }
+
+    function importBackup(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        if (league && !league.isExhibition && !confirm('Warning: Importing a backup will overwrite the current tournament on this device. Proceed?')) {
+            event.target.value = '';
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = JSON.parse(e.target.result);
+                if (data.league) {
+                    league = data.league;
+                    match = data.match || createEmptyMatch();
+                    save();
+                    alert('Backup Imported Successfully!');
+                    location.reload();
+                } else {
+                    alert('Error: Invalid backup file format.');
+                }
+            } catch (err) {
+                alert('Error reading file. Make sure it is a valid CourtMaster JSON file.');
+            }
+            event.target.value = '';
+        };
+        reader.readAsText(file);
+    }
+
+    function resetStandings() {
+        if (viewingArchive) return;
+        if (!checkAdminPin()) return;
+
+        if (confirm('Clear all match results and standings?')) {
+            league.log = [];
+            league.playoffStage = 0;
+            league.teams.forEach(t => {
+                t.wins = 0; t.points = 0; t.setsWon = 0; t.setsLost = 0;
+                t.rallyPointsWon = 0; t.rallyPointsLost = 0;
+                t.roster.forEach(p => { p.won = 0; p.kills = 0; p.blocks = 0; p.aces = 0; p.errors = 0; });
+            });
+            if (league.fixtures) {
+                league.fixtures = league.fixtures.filter(f => f.type === 'Pool Play' || f.type === 'Practice');
+                league.fixtures.forEach(f => { f.done = false; delete f.winnerIdx; });
+            }
+            save();
+            showDash();
+        }
+    }
+
+    function saveState() {
+        const h = match.history || [];
+        match.history = [];
+        const snapshot = { m: JSON.stringify(match), l: JSON.stringify(league) };
+        h.push(snapshot);
+        if (h.length > MAX_UNDO_HISTORY) h.shift();
+        match.history = h;
+    }
+
+    function undo() {
+        if (match.history && match.history.length) {
+            const h = match.history;
+            const s = h.pop();
+            match = JSON.parse(s.m);
+            match.history = h;
+            league = JSON.parse(s.l);
+            document.getElementById('main-scoreboard').classList.toggle('swapped', !!match.isSwapped);
+            render();
+        } else {
+            alert('No actions to undo.');
+        }
+    }
+
+    function save() {
+        if (!viewingArchive && league && !league.isExhibition) {
+            try {
+                localStorage.setItem(DB_KEY, JSON.stringify(league));
+                if (match.isLive) localStorage.setItem(MATCH_KEY, JSON.stringify(match));
+            } catch (e) {
+                console.warn('Storage save failed:', e);
+            }
+        }
+    }
+
+    function wipeTournament() {
+        if (!checkAdminPin()) return;
+        if (confirm('WARNING: WIPE ALL DATA FOREVER?')) {
+            localStorage.clear();
+            location.reload();
+        }
+    }
+
+    // --- EXHIBITION MODE LOGIC ---
+    function startExhibitionMode() {
+        if (league && !league.isExhibition && !confirm('Warning: You have an active tournament. Playing an exhibition will temporarily suspend it. Proceed?')) return;
+
+        let p1Html = '', p2Html = '';
+        for (let i = 0; i < 8; i++) {
+            p1Html += `<input type="text" class="exh-p1" placeholder="P${i + 1} Name" style="padding:8px; font-size:14px;">`;
+            p2Html += `<input type="text" class="exh-p2" placeholder="P${i + 1} Name" style="padding:8px; font-size:14px;">`;
+        }
+        document.getElementById('exh-t1-players').innerHTML = p1Html;
+        document.getElementById('exh-t2-players').innerHTML = p2Html;
+
+        hideAll();
+        document.getElementById('scr-exhibition-setup').classList.remove('hidden');
+    }
+
+    function launchExhibitionSetup() {
+        const t1Name = document.getElementById('exh-t1-name').value.trim() || 'Team A';
+        const t2Name = document.getElementById('exh-t2-name').value.trim() || 'Team B';
+        const t1Color = document.getElementById('exh-t1-color').value;
+        const t2Color = document.getElementById('exh-t2-color').value;
+
+        const p1Names = Array.from(document.querySelectorAll('.exh-p1')).map(inp => inp.value.trim()).filter(Boolean);
+        const p2Names = Array.from(document.querySelectorAll('.exh-p2')).map(inp => inp.value.trim()).filter(Boolean);
+
+        if (p1Names.length < 6 || p2Names.length < 6) {
+            return alert('You must enter at least 6 names per team to track rotations.');
+        }
+
+        league = {
+            name: 'Exhibition Match', isExhibition: true,
+            teams: [
+                { name: t1Name, color: t1Color, wins: 0, points: 0, setsWon: 0, setsLost: 0, rallyPointsWon: 0, rallyPointsLost: 0, roster: p1Names.map((n, i) => ({ name: n, won: 0, kills: 0, blocks: 0, aces: 0, errors: 0, num: i + 1 })) },
+                { name: t2Name, color: t2Color, wins: 0, points: 0, setsWon: 0, setsLost: 0, rallyPointsWon: 0, rallyPointsLost: 0, roster: p2Names.map((n, i) => ({ name: n, won: 0, kills: 0, blocks: 0, aces: 0, errors: 0, num: i + 1 })) }
+            ],
+            fixtures: [], log: []
+        };
+
+        match = createEmptyMatch(t1Color, t2Color);
+        match.currentFixture = null;
+        match.isScrimmage = false;
+        prepMatch(0, 1);
+    }
+
+    function showExhibitionBoxScore() {
+        const teamHtml = `
+            <h3 style="color:#1a73e8; margin-top:0; text-align:left; border-bottom:2px solid #e3f2fd; padding-bottom:5px;">Match Summary</h3>
+            <div class="table-container">
+                <table>
+                    <thead><tr><th>Team</th><th>Sets Won</th><th>Total Pts</th></tr></thead>
+                    <tbody>
+                        ${league.teams.map(t => `
+                            <tr>
+                                <td><strong style="color:${t.color}">${escapeHtml(t.name)}</strong></td>
+                                <td>${t.setsWon}</td>
+                                <td>${t.rallyPointsWon}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>`;
+
+        const players = [];
+        league.teams.forEach(t => t.roster.forEach(pl => players.push({ ...pl, teamName: t.name, c: t.color })));
+        players.sort((a, b) => b.won - a.won);
+
+        const playerHtml = `
+            <h3 style="color:#1a73e8; margin-top:20px; text-align:left; border-bottom:2px solid #e3f2fd; padding-bottom:5px;">Player Analytics</h3>
+            <div class="table-container" style="max-height:300px; overflow-y:auto;">
+                <table>
+                    <thead>
+                        <tr><th>Player</th><th>Team</th><th class="win-pt">Total</th><th>Kills</th><th>Blocks</th><th>Aces</th><th class="lose-pt">Errors</th></tr>
+                    </thead>
+                    <tbody>
+                        ${players.map(x => `
+                            <tr>
+                                <td><strong>${escapeHtml(x.name)}</strong></td>
+                                <td style="color:${x.c}; font-weight:bold; font-size:0.85em;">${escapeHtml(x.teamName)}</td>
+                                <td class="win-pt">${x.won}</td>
+                                <td>${x.kills}</td>
+                                <td>${x.blocks}</td>
+                                <td>${x.aces}</td>
+                                <td class="lose-pt">${x.errors}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>`;
+
+        document.getElementById('exh-stats-container').innerHTML = teamHtml + playerHtml;
+        document.getElementById('modal-exhibition-stats').style.display = 'flex';
+    }
+
+    function rematchExhibition() {
+        document.getElementById('modal-exhibition-stats').style.display = 'none';
+        league.teams.forEach(t => {
+            t.wins = 0; t.points = 0; t.setsWon = 0; t.setsLost = 0;
+            t.rallyPointsWon = 0; t.rallyPointsLost = 0;
+            t.roster.forEach(p => { p.won = 0; p.kills = 0; p.blocks = 0; p.aces = 0; p.errors = 0; });
+        });
+        match = createEmptyMatch(league.teams[0].color, league.teams[1].color);
+        prepMatch(0, 1);
+    }
+
+    function endExhibition() {
+        document.getElementById('modal-exhibition-stats').style.display = 'none';
+        league = safeJSONParse(DB_KEY, null);
+        match = safeJSONParse(MATCH_KEY, createEmptyMatch());
+        goHome();
+    }
+</script>
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js')
+                .then(() => console.log('ServiceWorker registered successfully.'))
+                .catch(err => console.log('ServiceWorker registration failed:', err));
+        });
+    }
+</script>
+</body>
+</html>
