@@ -187,6 +187,37 @@
             </div>
         
         <div style="margin-top: 15px; background:#fff3cd; padding:10px; border-radius:8px; border:1px solid #ffeeba; text-align:left;">
+                    <div style="margin-top: 15px; background:#f8f9fa; padding:10px; border-radius:8px; border:1px solid #ccc;">
+            <strong style="color:#1a73e8;">League Schedule & Rules</strong>
+            <div style="display:flex; gap:10px; margin-top:5px;">
+                <div style="flex:1;">
+                    <span style="font-size:0.85em; font-weight:bold; color:#555;">League Rounds:</span>
+                    <input type="number" id="fran-rounds" value="2" min="1" max="5">
+                </div>
+                <div style="flex:1;">
+                    <span style="font-size:0.85em; font-weight:bold; color:#555;">Matches/Day:</span>
+                    <input type="number" id="fran-matches-per-day" value="2" min="1">
+                </div>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:5px;">
+                <div style="flex:1;">
+                    <span style="font-size:0.85em; font-weight:bold; color:#555;">Start Date:</span>
+                    <input type="date" id="fran-start-date">
+                </div>
+                <div style="flex:1;">
+                    <span style="font-size:0.85em; font-weight:bold; color:#555;">Days:</span>
+                    <select id="fran-schedule-type">
+                        <option value="everyday">Everyday</option>
+                        <option value="weekdays">Weekdays</option>
+                        <option value="weekends" selected>Weekends</option>
+                    </select>
+                </div>
+            </div>
+            <label style="display:block; margin-top:10px; font-size:0.9em; font-weight:bold; color:#333; cursor:pointer;">
+                <input type="checkbox" id="fran-enforce-caps" style="width:auto; margin-right:8px;">
+                Enforce Bracket Caps (2 Gladiator / 3 Spartan / 3 Centurion)
+            </label>
+        </div>
             <strong style="color:#856404;">🔒 Director Security</strong>
             <div style="display: flex; gap: 10px; margin-top: 5px; align-items:center;">
                 <span style="font-size:0.85em; font-weight:bold; color:#555;">Admin PIN:</span>
@@ -666,9 +697,17 @@
         }
         
         // Base league object prepared early
+                auctionState.enforceCaps = document.getElementById('fran-enforce-caps').checked;
+
+        let fRounds = parseInt(document.getElementById('fran-rounds').value) || 1;
+        let fStart = document.getElementById('fran-start-date').value || new Date().toISOString().split('T')[0];
+        let fType = document.getElementById('fran-schedule-type').value;
+        let fPerDay = parseInt(document.getElementById('fran-matches-per-day').value) || 2;
+
+        // Base league object prepared early
         league = { 
-            name, adminPin: aPin, teams: [], log: [], fixtures: [], rounds: 1, practiceRounds: 0, playoffStage: 0,
-            schedulePrefs: { startDate: new Date().toISOString().split('T')[0], type: 'weekends', matchesPerDay: 2 },
+            name, adminPin: aPin, teams: [], log: [], fixtures: [], rounds: fRounds, practiceRounds: 0, playoffStage: 0,
+            schedulePrefs: { startDate: fStart, type: fType, matchesPerDay: fPerDay },
             practicePrefs: null
         };
 
@@ -748,8 +787,10 @@
         let dropHTML = `<option value="">Select Franchise...</option>`;
         auctionState.franchises.forEach((f, i) => {
             let limitHit = false;
-            let bracketKey = Object.keys(AUCTION_CONFIG.limits).find(k => k.toUpperCase() === p.bracket.toUpperCase());
-            if (bracketKey && f.counts[bracketKey] >= AUCTION_CONFIG.limits[bracketKey]) limitHit = true;
+                        if (auctionState.enforceCaps) {
+                let bracketKey = Object.keys(AUCTION_CONFIG.limits).find(k => k.toUpperCase() === p.bracket.toUpperCase());
+                if (bracketKey && f.counts[bracketKey] >= AUCTION_CONFIG.limits[bracketKey]) limitHit = true;
+            }
             if (f.roster.length >= AUCTION_CONFIG.maxRoster) limitHit = true;
             if (f.budget < p.basePrice) limitHit = true;
 
