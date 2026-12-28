@@ -57,10 +57,21 @@
         .auction-room { background: #121212; color: #f8f9fa; }
         .scouting-card { display: flex; flex-direction: row; gap: 20px; background: #1e1e1e; padding: 20px; border-radius: 12px; border: 1px solid #333; margin-bottom: 20px; align-items: center; }
         .scout-photo { width: 150px; height: 150px; border-radius: 12px; object-fit: cover; background: #333; border: 3px solid #555; }
-        .scout-details { flex: 1; text-align: left; }
+        .scout-details { flex: 1; text-align: left; min-width: 0; }
         .scout-name { font-size: 2em; margin: 0 0 5px 0; color: #fff; text-transform: uppercase; }
         .scout-price { font-size: 1.8em; color: #28a745; margin: 10px 0; font-weight: bold; }
-        
+                .scout-details { flex: 1; text-align: left; min-width: 0; word-wrap: break-word; }
+        .scout-name { font-size: 2em; margin: 0 0 5px 0; color: #fff; text-transform: uppercase; }
+        .scout-price { font-size: 1.8em; color: #28a745; margin: 10px 0; font-weight: bold; }
+
+        @media (max-width: 600px) {
+            .scouting-card { flex-direction: column; text-align: center; gap: 12px; padding: 15px; }
+            .scout-photo { width: 120px; height: 120px; }
+            .scout-details { text-align: center; width: 100%; }
+            .scout-name { font-size: 1.5em; }
+            .scout-price { font-size: 1.4em; }
+        }
+
         .bracket-badge { display: inline-block; padding: 5px 10px; border-radius: 4px; font-weight: bold; font-size: 0.9em; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
         .badge-gladiator { background: #d4af37; color: #000; }
         .badge-spartan { background: #c0c0c0; color: #000; }
