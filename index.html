@@ -47,11 +47,12 @@
         .libero-text { color: #e67e22; font-weight: bold; font-style: italic; }
 
         /* DIGITAL COIN STYLES */
-        .coin-container { width: 100px; height: 100px; margin: 0 auto 15px auto; perspective: 1000px; }
+        .coin-container { width: 130px; height: 130px; margin: 0 auto 15px auto; perspective: 1000px; }
         .coin { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-        .coin-face { position: absolute; width: 100%; height: 100%; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 24px; color: white; backface-visibility: hidden; border: 5px solid #ccc; box-sizing: border-box; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); }
+        .coin-face { position: absolute; width: 100%; height: 100%; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px; font-weight: bold; font-size: 15px; line-height: 1.2; color: white; backface-visibility: hidden; border: 5px solid rgba(255,255,255,0.65); box-shadow: 0 4px 10px rgba(0,0,0,0.2); box-sizing: border-box; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); overflow: hidden; overflow-wrap: break-word; }
         .coin-front { background: #1a73e8; }
         .coin-back { background: #d69e2e; transform: rotateY(180deg); }
+        input[type="color"] { padding: 2px; height: 42px; cursor: pointer; }
         
         /* AUCTION ROOM SPECIFIC STYLES */
         .auction-room { background: #121212; color: #f8f9fa; }
@@ -377,18 +378,36 @@
         <h2>Match Configuration</h2>
         
         <div id="toss-box" style="background:#e3f2fd; padding:15px; border-radius:8px; border:1px solid #bbdefb; margin-bottom:15px;">
-            <h4 style="margin:0 0 10px 0;">Official Toss Protocol</h4>
+                <div id="toss-box" style="background:#e3f2fd; padding:15px; border-radius:8px; border:1px solid #bbdefb; margin-bottom:15px;">
+            <h4 style="margin:0 0 12px 0; text-align:center;">Official Toss Protocol</h4>
             <div class="coin-container"><div class="coin" id="digital-coin"><div class="coin-face coin-front" id="coin-t1">T1</div><div class="coin-face coin-back" id="coin-t2">T2</div></div></div>
             <button id="btn-flip" class="btn" style="background:#ffc107; color:#333;" onclick="flipDigitalCoin()">Flip Coin</button>
             
-            <div style="display:flex; gap:12px;">
-                <select id="toss-winner" onchange="handleTossChange()"></select>
-                <select id="toss-choice" onchange="handleTossChange()">
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+                <select id="toss-winner" onchange="handleTossChange()" style="flex:1; min-width:180px; margin:0;"></select>
+                <select id="toss-choice" onchange="handleTossChange()" style="flex:1; min-width:180px; margin:0;">
                     <option value="serve">Winner Serves</option>
                     <option value="receive">Winner Receives</option>
                     <option value="court">Winner Picks Side</option>
                 </select>
             </div>
+            <p id="srv-note" style="font-size:0.85em; color:#e67e22; margin:10px 0 0 0; font-style:italic; font-weight:bold;"></p>
+            
+            <div style="margin-top:10px; background:white; padding:10px 12px; border-radius:8px; border:1px solid #ddd;">
+                <strong>Select Starting Server:</strong>
+                <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                        <input type="radio" name="srv" id="rad-t1" value="t1" checked style="width:auto; margin:0;">
+                        <span id="rad-lbl-t1"></span>
+                    </label>
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                        <input type="radio" name="srv" id="rad-t2" value="t2" style="width:auto; margin:0;">
+                        <span id="rad-lbl-t2"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
             <p id="srv-note" style="font-size:0.85em; color:#e67e22; margin:10px 0 0 0; font-style:italic; font-weight:bold;"></p>
             
             <div style="margin-top:10px; background:white; padding:10px; border-radius:8px; border:1px solid #ddd;">
